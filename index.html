@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>hmm</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤔</text></svg>">
+  <style>
+    * { box-sizing: border-box; }
+    body, h1, h2, h3, p, div { margin: 0; padding: 0; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f0f0f;
+      color: #eee;
+      min-height: 100vh;
+    }
+    
+    .container {
+      padding: 20px 40px;
+    }
+    
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #333;
+    }
+    
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 28px;
+      cursor: pointer;
+      padding: 0 8px 0 0;
+      line-height: 1;
+      transition: color 0.2s;
+    }
+
+    .back-btn:hover { color: #eee; }
+
+    h1 {
+      font-size: 1.5rem;
+      color: #ccc;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .btn-primary { background: #fc0; color: #000; font-weight: 600; }
+    .btn-primary:hover { background: #ffdd33; }
+    .btn-secondary { background: #333; color: #eee; }
+    .btn-secondary:hover { background: #444; }
+
+    .actions { display: flex; gap: 8px; align-items: center; }
+
+    /* Settings button and panel */
+    .settings-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 8px;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+
+    .settings-btn:hover { opacity: 1; }
+
+    .settings-panel {
+      display: none;
+      position: absolute;
+      top: 60px;
+      right: 20px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 16px;
+      min-width: 200px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      z-index: 1001;
+    }
+
+    .settings-panel.active { display: block; }
+
+    .settings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-weight: 600;
+      color: #eee;
+    }
+
+    .settings-close {
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .settings-close:hover { color: #eee; }
+
+    .settings-section {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #666;
+      margin-top: 12px;
+      margin-bottom: 4px;
+      padding-top: 12px;
+      border-top: 1px solid #333;
+    }
+
+    body.light-mode .settings-section {
+      color: #999;
+      border-top-color: #ddd;
+    }
+
+    .settings-option {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      color: #ccc;
+      font-size: 14px;
+    }
+
+    .toggle input:disabled + .toggle-slider {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Toggle switch */
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: #333;
+      border-radius: 24px;
+      transition: 0.2s;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #888;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .toggle input:checked + .toggle-slider {
+      background: #fc0;
+    }
+
+    .toggle input:checked + .toggle-slider:before {
+      transform: translateX(20px);
+      background: #000;
+    }
+
+    /* Light mode */
+    body.light-mode {
+      background: #f5f5f5;
+      color: #222;
+    }
+
+    body.light-mode .container { }
+
+    body.light-mode header { border-bottom-color: #ddd; }
+
+    body.light-mode h1 { color: #333; }
+
+    body.light-mode .back-btn { color: #666; }
+    body.light-mode .back-btn:hover { color: #222; }
+
+    body.light-mode .btn-secondary { background: #e0e0e0; color: #333; }
+    body.light-mode .btn-secondary:hover { background: #d0d0d0; }
+
+    body.light-mode .input-mode textarea,
+    body.light-mode .content-editor,
+    body.light-mode .diff-view {
+      background: #fff;
+      border: 1px solid #ddd;
+      color: #222;
+    }
+
+    body.light-mode .sidebar-input,
+    body.light-mode .comment-card,
+    body.light-mode .settings-panel {
+      background: #fff;
+      border-color: #ddd;
+    }
+
+    body.light-mode .settings-header { color: #222; }
+    body.light-mode .settings-option { color: #444; }
+    body.light-mode .toggle-slider { background: #ccc; }
+    body.light-mode .toggle-slider:before { background: #888; }
+
+    body.light-mode .comment-card .quoted { background: #f0f0f0; color: #666; }
+    body.light-mode .comment-card .comment-text { color: #222; }
+
+    body.light-mode .show-changes-btn { background: #e0e0e0; border-color: #ccc; color: #444; }
+    body.light-mode .show-changes-btn:hover { background: #d0d0d0; color: #222; }
+
+    body.light-mode .selection-tooltip { background: #fc0; }
+
+    body.light-mode .sidebar-input .selected-preview { background: #f0f0f0; }
+    body.light-mode .sidebar-input textarea { background: #f8f8f8; border-color: #ddd; color: #222; }
+
+    body.light-mode .empty-state { color: #999; }
+
+    /* Comments button in header (mobile) */
+    .header-comments-btn {
+      display: none;
+      padding: 8px 12px;
+      background: #333;
+      border: none;
+      border-radius: 6px;
+      color: #eee;
+      font-size: 14px;
+      cursor: pointer;
+      position: relative;
+    }
+    
+    .header-comments-btn .badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: #fc0;
+      color: #000;
+      font-size: 11px;
+      font-weight: bold;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 9px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+    
+    .header-comments-btn .badge.active { display: flex; }
+
+    /* Input mode */
+    .input-mode { display: flex; flex-direction: column; gap: 16px; }
+    
+    .input-mode textarea {
+      width: 100%;
+      height: 400px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #eee;
+      padding: 16px;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 16px;
+      resize: vertical;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    
+    .input-mode textarea:focus { outline: none; border-color: #666; }
+    .input-mode.hidden { display: none; }
+    
+    /* Editor mode */
+    .editor-mode { display: none; }
+    .editor-mode.active { display: block; }
+    
+    /* Desktop: side-by-side layout */
+    .editor-container {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 20px;
+    }
+    
+    .content-editor {
+      background: #1a1a1a;
+      border-radius: 8px;
+      padding: 20px;
+      min-height: 500px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 14px;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    
+    .content-editor:focus { outline: none; }
+    
+    .content-editor [data-comment-id] {
+      background: rgba(255, 200, 0, 0.25);
+      border-bottom: 2px solid #fc0;
+      cursor: pointer;
+    }
+    
+    .content-editor [data-comment-id]:hover {
+      background: rgba(255, 200, 0, 0.4);
+    }
+    
+    /* Desktop sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .sidebar h3 {
+      font-size: 14px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .comment-card {
+      background: #1a1a1a;
+      border-radius: 8px;
+      padding: 12px;
+      border-left: 3px solid #fc0;
+    }
+    
+    .comment-card .quoted {
+      font-size: 12px;
+      color: #888;
+      font-style: italic;
+      margin-bottom: 8px;
+      padding: 8px;
+      background: #111;
+      border-radius: 4px;
+      max-height: 60px;
+      overflow: hidden;
+    }
+    
+    .comment-card .comment-text { font-size: 14px; color: #eee; }
+    
+    .comment-card .comment-actions { margin-top: 8px; display: flex; gap: 8px; }
+    
+    .comment-card .comment-actions button {
+      font-size: 12px;
+      padding: 4px 8px;
+      background: transparent;
+      border: 1px solid #444;
+      color: #888;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    
+    .comment-card .comment-actions button:hover {
+      border-color: #fc0;
+      color: #fc0;
+    }
+
+    /* Editor wrapper */
+    .editor-wrapper {
+      position: relative;
+    }
+
+    /* Inline track changes */
+    .content-editor .addition {
+      background: rgba(68, 170, 68, 0.35);
+      border-radius: 2px;
+    }
+
+
+    body.light-mode .content-editor .addition {
+      background: rgba(68, 170, 68, 0.25);
+    }
+
+
+    /* Desktop selection tooltip */
+    .selection-tooltip {
+      display: none;
+      position: absolute;
+      background: #fc0;
+      border-radius: 6px;
+      padding: 6px 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+      z-index: 1000;
+    }
+
+    .selection-tooltip.active { display: block; }
+
+    .selection-tooltip button {
+      background: none;
+      border: none;
+      color: #000;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* Sidebar comment input */
+    .sidebar-input {
+      display: none;
+      background: #252525;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .sidebar-input.active { display: block; }
+
+    .sidebar-input .selected-preview {
+      font-size: 12px;
+      color: #888;
+      padding: 8px 10px;
+      background: #1a1a1a;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      border-left: 3px solid #fc0;
+      max-height: 60px;
+      overflow: hidden;
+    }
+
+    .sidebar-input textarea {
+      width: 100%;
+      height: 70px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 4px;
+      color: #eee;
+      padding: 8px;
+      font-size: 14px;
+      resize: none;
+      margin-bottom: 8px;
+    }
+
+    .sidebar-input textarea:focus { outline: none; border-color: #fc0; }
+    .sidebar-input .input-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    
+    /* Export modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .modal-overlay.active { display: flex; }
+    
+    .modal {
+      background: #1a1a1a;
+      border-radius: 12px;
+      padding: 24px;
+      width: 90%;
+      max-width: 800px;
+      max-height: 80vh;
+      overflow: auto;
+    }
+    
+    .modal h2 { margin-bottom: 16px; color: #fc0; }
+    
+    .modal pre {
+      background: #111;
+      padding: 16px;
+      border-radius: 8px;
+      overflow: auto;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    
+    .modal .modal-actions { margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px; }
+    
+    .empty-state { color: #666; text-align: center; padding: 40px; }
+
+    /* Mobile styles */
+    .mobile-only { display: none; }
+    .desktop-only { display: block; }
+    
+    @media (max-width: 768px) {
+      .mobile-only { display: block; }
+      .desktop-only { display: none !important; }
+      
+      .container { padding: 16px; padding-bottom: 100px; }
+      
+      h1 { font-size: 1.2rem; }
+      
+      .container.editor-active .header-comments-btn { display: block; }
+      
+      .editor-container { display: block; }
+      
+      .content-editor {
+        min-height: 300px;
+        font-size: 16px;
+      }
+      
+      .input-mode textarea { height: 60vh; }
+      
+      /* Add comment button - positioned above keyboard */
+      .add-comment-btn {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #fc0;
+        color: #000;
+        border: none;
+        padding: 14px 24px;
+        border-radius: 24px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+        z-index: 100;
+        display: none;
+        transition: bottom 0.2s ease;
+      }
+      
+      .add-comment-btn.active { display: block; }
+      
+      /* Bottom sheet */
+      .bottom-sheet {
+        position: fixed;
+        bottom: 0; left: 0; right: 0;
+        background: #1a1a1a;
+        border-top-left-radius: 16px;
+        border-top-right-radius: 16px;
+        transform: translateY(100%);
+        transition: transform 0.3s ease;
+        max-height: 70vh;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+      }
+      
+      .bottom-sheet.active { transform: translateY(0); }
+      
+      .sheet-handle {
+        width: 40px; height: 4px;
+        background: #444;
+        border-radius: 2px;
+        margin: 12px auto;
+      }
+      
+      .sheet-header {
+        padding: 0 16px 12px;
+        border-bottom: 1px solid #333;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      
+      .sheet-header h3 { font-size: 14px; color: #888; }
+      
+      .sheet-close {
+        background: none;
+        border: none;
+        color: #888;
+        font-size: 24px;
+        cursor: pointer;
+        padding: 0 8px;
+      }
+      
+      .mobile-comments-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      
+      .comment-bubble {
+        background: #252525;
+        padding: 12px;
+        border-radius: 12px;
+        border-bottom-left-radius: 4px;
+        max-width: 90%;
+      }
+      
+      .comment-bubble .quoted {
+        font-size: 13px;
+        color: #999;
+        font-style: italic;
+        padding: 8px 10px;
+        background: #1a1a1a;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        border-left: 3px solid #fc0;
+        max-height: 80px;
+        overflow: hidden;
+      }
+      
+      .comment-bubble .text { font-size: 15px; line-height: 1.5; }
+      
+      .comment-bubble .delete-btn {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #666;
+        background: none;
+        border: none;
+        cursor: pointer;
+      }
+      
+      .comment-input-area {
+        padding: 12px 16px;
+        border-top: 1px solid #333;
+        background: #1a1a1a;
+      }
+      
+      .selected-text-preview {
+        font-size: 13px;
+        color: #888;
+        padding: 8px 12px;
+        background: #252525;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        border-left: 3px solid #fc0;
+        max-height: 60px;
+        overflow: hidden;
+        display: none;
+      }
+      
+      .selected-text-preview.active { display: block; }
+      
+      .input-row {
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+      }
+      
+      .comment-input-area textarea {
+        flex: 1;
+        background: #252525;
+        border: 1px solid #333;
+        border-radius: 20px;
+        color: #eee;
+        padding: 12px 16px;
+        font-size: 16px;
+        resize: none;
+        min-height: 44px;
+        max-height: 120px;
+        -webkit-appearance: none;
+      }
+      
+      .comment-input-area textarea:focus { outline: none; border-color: #555; }
+      
+      .send-btn {
+        width: 44px; height: 44px;
+        border-radius: 50%;
+        background: #fc0;
+        color: #000;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      
+      .send-btn:disabled { background: #333; color: #666; }
+      
+      .overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 999;
+        display: none;
+      }
+      
+      .overlay.active { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <button class="back-btn" id="resetBtn" style="display:none">‹</button>
+        <h1 id="appTitle">🤔 hmm</h1>
+      </div>
+      <div class="actions">
+        <button class="header-comments-btn mobile-only" id="headerCommentsBtn">
+          💬 <span class="badge" id="headerBadge">0</span>
+        </button>
+        <button class="btn btn-primary" id="exportBtn" style="display:none">Summarize</button>
+        <button class="btn btn-primary" id="startBtn">Start</button>
+        <button class="settings-btn" id="settingsBtn">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Settings panel -->
+    <div class="settings-panel" id="settingsPanel">
+      <div class="settings-header">
+        <span>Settings</span>
+        <button class="settings-close" id="closeSettings">×</button>
+      </div>
+      <div class="settings-option">
+        <span>Show changes</span>
+        <label class="toggle">
+          <input type="checkbox" id="showChangesToggle" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="settings-section">Appearance</div>
+      <div class="settings-option">
+        <span>Dark mode</span>
+        <label class="toggle">
+          <input type="checkbox" id="darkModeToggle" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="settings-option">
+        <span>Use system preference</span>
+        <label class="toggle">
+          <input type="checkbox" id="systemPrefToggle">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    
+    <div class="input-mode" id="inputMode">
+      <textarea id="inputText" placeholder="Paste LLM output here..."></textarea>
+    </div>
+    
+    <div class="editor-mode" id="editorMode">
+      <div class="editor-container">
+        <div class="editor-wrapper">
+          <div class="content-editor" id="contentEditor" contenteditable="true"></div>
+        </div>
+        <div class="sidebar desktop-only">
+          <div class="sidebar-input" id="sidebarInput">
+            <div class="selected-preview" id="sidebarPreview"></div>
+            <textarea id="sidebarCommentInput" placeholder="Add your feedback..."></textarea>
+            <div class="input-actions">
+              <button class="btn btn-secondary" id="cancelSidebarComment">Cancel</button>
+              <button class="btn btn-primary" id="saveSidebarComment">Save</button>
+            </div>
+          </div>
+          <h3>Comments</h3>
+          <div id="commentsList">
+            <div class="empty-state">Select text to add a comment</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Desktop: selection tooltip -->
+  <div class="selection-tooltip" id="selectionTooltip">
+    <button id="addCommentTooltipBtn">💬 Add Comment</button>
+  </div>
+  
+  <!-- Mobile: Add comment button -->
+  <button class="add-comment-btn mobile-only" id="addCommentBtn">💬 Add Comment</button>
+  
+  <div class="overlay mobile-only" id="overlay"></div>
+  
+  <div class="bottom-sheet mobile-only" id="bottomSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <h3>Comments</h3>
+      <button class="sheet-close" id="closeSheet">×</button>
+    </div>
+    <div class="mobile-comments-list" id="mobileCommentsList">
+      <div class="empty-state">No comments yet. Select text to add feedback.</div>
+    </div>
+    <div class="comment-input-area">
+      <div class="selected-text-preview" id="selectedPreview"></div>
+      <div class="input-row">
+        <textarea id="mobileCommentInput" placeholder="Add feedback..." rows="1"></textarea>
+        <button class="send-btn" id="sendBtn" disabled>↑</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Export modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <h2>Summary</h2>
+      <pre id="exportOutput"></pre>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="closeModal">Close</button>
+        <button class="btn btn-primary" id="copyExport">Copy to Clipboard</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let originalText = '';
+    let originalLines = [];
+    let comments = [];
+    let commentIdCounter = 0;
+    let pendingSelection = null;
+    let currentSelection = null;
+    
+    // Elements
+    const inputMode = document.getElementById('inputMode');
+    const editorMode = document.getElementById('editorMode');
+    const inputText = document.getElementById('inputText');
+    const contentEditor = document.getElementById('contentEditor');
+    const commentsList = document.getElementById('commentsList');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const exportOutput = document.getElementById('exportOutput');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const appTitle = document.getElementById('appTitle');
+
+    // Desktop elements
+    const selectionTooltip = document.getElementById('selectionTooltip');
+    const sidebarInput = document.getElementById('sidebarInput');
+    const sidebarPreview = document.getElementById('sidebarPreview');
+    const sidebarCommentInput = document.getElementById('sidebarCommentInput');
+    
+    // Mobile elements
+    const bottomSheet = document.getElementById('bottomSheet');
+    const overlay = document.getElementById('overlay');
+    const mobileCommentsList = document.getElementById('mobileCommentsList');
+    const mobileCommentInput = document.getElementById('mobileCommentInput');
+    const selectedPreview = document.getElementById('selectedPreview');
+    const sendBtn = document.getElementById('sendBtn');
+    const headerCommentsBtn = document.getElementById('headerCommentsBtn');
+    const headerBadge = document.getElementById('headerBadge');
+    const addCommentBtn = document.getElementById('addCommentBtn');
+    
+    const isMobile = () => window.innerWidth <= 768;
+    
+    // === Keyboard avoidance for Add Comment button ===
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        if (isMobile() && addCommentBtn.classList.contains('active')) {
+          const keyboardHeight = window.innerHeight - window.visualViewport.height;
+          addCommentBtn.style.bottom = (keyboardHeight + 20) + 'px';
+        }
+      });
+      
+      window.visualViewport.addEventListener('scroll', () => {
+        if (isMobile() && addCommentBtn.classList.contains('active')) {
+          const keyboardHeight = window.innerHeight - window.visualViewport.height;
+          addCommentBtn.style.bottom = (keyboardHeight + 20) + 'px';
+        }
+      });
+    }
+    
+    // Cmd+Enter / Ctrl+Enter to start
+    inputText.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        startBtn.click();
+      }
+    });
+
+    // Start annotating
+    startBtn.addEventListener('click', () => {
+      const text = inputText.value.trim();
+      if (!text) {
+        alert('Please paste some text first');
+        return;
+      }
+      
+      originalText = text;
+      originalLines = text.split('\n');
+      contentEditor.textContent = text;
+      
+      inputMode.classList.add('hidden');
+      editorMode.classList.add('active');
+      document.querySelector('.container').classList.add('editor-active');
+      startBtn.style.display = 'none';
+      resetBtn.style.display = 'block';
+      exportBtn.style.display = 'inline-block';
+      appTitle.style.display = 'none';
+      contentEditor.focus();
+    });
+    
+    // Reset
+    resetBtn.addEventListener('click', () => {
+      if (confirm('Reset and start over?')) {
+        originalText = '';
+        originalLines = [];
+        comments = [];
+        commentIdCounter = 0;
+        inputText.value = '';
+        contentEditor.innerHTML = '';
+        renderComments();
+        
+        inputMode.classList.remove('hidden');
+        editorMode.classList.remove('active');
+        document.querySelector('.container').classList.remove('editor-active');
+        startBtn.style.display = 'inline-block';
+        resetBtn.style.display = 'none';
+        exportBtn.style.display = 'none';
+        appTitle.style.display = 'block';
+        addCommentBtn.classList.remove('active');
+        // Reset state
+        hasEdits = false;
+        settingsPanel.classList.remove('active');
+      }
+    });
+    
+    // === Find approximate line number for selected text ===
+    function findLineNumber(selectedText) {
+      const firstLine = selectedText.split('\n')[0].trim();
+      if (!firstLine) return null;
+      
+      for (let i = 0; i < originalLines.length; i++) {
+        if (originalLines[i].includes(firstLine)) {
+          return i + 1; // 1-indexed
+        }
+      }
+      return null;
+    }
+    
+    // === DESKTOP: Handle text selection ===
+    function showTooltipForSelection() {
+      if (isMobile()) return;
+      const selection = window.getSelection();
+      const selectedText = selection.toString().trim();
+      if (selectedText.length > 0 && contentEditor.contains(selection.anchorNode)) {
+        const range = selection.getRangeAt(0);
+        pendingSelection = {
+          text: selectedText,
+          range: range.cloneRange(),
+          lineNumber: findLineNumber(selectedText)
+        };
+        const rect = range.getBoundingClientRect();
+        selectionTooltip.style.top = (rect.bottom + window.scrollY + 5) + 'px';
+        selectionTooltip.style.left = rect.left + 'px';
+        selectionTooltip.classList.add('active');
+      } else {
+        selectionTooltip.classList.remove('active');
+      }
+    }
+
+    contentEditor.addEventListener('mouseup', showTooltipForSelection);
+    document.addEventListener('selectionchange', showTooltipForSelection);
+
+    // Hide tooltip when clicking elsewhere
+    document.addEventListener('mousedown', (e) => {
+      if (!selectionTooltip.contains(e.target) && !contentEditor.contains(e.target)) {
+        selectionTooltip.classList.remove('active');
+      }
+    });
+
+    // Keyboard shortcut: Cmd+Option+M (Mac) / Ctrl+Alt+M (Windows) to add comment
+    // Also Ctrl+M as a simple test shortcut
+    function openCommentForSelection() {
+      showTooltipForSelection();
+      if (pendingSelection) {
+        saveEditorSelection();
+        sidebarPreview.textContent = '"' + pendingSelection.text.substring(0, 100) + (pendingSelection.text.length > 100 ? '...' : '') + '"';
+        sidebarInput.classList.add('active');
+        sidebarCommentInput.value = '';
+        sidebarCommentInput.focus();
+        selectionTooltip.classList.remove('active');
+      }
+    }
+
+    // Cmd+Shift+M (Mac) / Ctrl+Alt+M (Windows) to add comment
+    document.addEventListener('keydown', (e) => {
+      const isM = e.code === 'KeyM';
+      if (!isM) return;
+
+      // Mac: Cmd+Shift+M | Windows: Ctrl+Alt+M
+      if ((e.metaKey && e.shiftKey) || (e.ctrlKey && e.altKey)) {
+        e.preventDefault();
+        openCommentForSelection();
+      }
+    });
+
+    // Desktop: Tooltip "Add Comment" button opens sidebar input
+    document.getElementById('addCommentTooltipBtn').addEventListener('click', () => {
+      if (!pendingSelection) return;
+
+      saveEditorSelection();
+      // Show preview in sidebar
+      sidebarPreview.textContent = '"' + pendingSelection.text.substring(0, 100) + (pendingSelection.text.length > 100 ? '...' : '') + '"';
+      sidebarInput.classList.add('active');
+      sidebarCommentInput.value = '';
+      sidebarCommentInput.focus();
+
+      // Hide tooltip
+      selectionTooltip.classList.remove('active');
+    });
+
+    // Desktop: Save comment from sidebar
+    document.getElementById('saveSidebarComment').addEventListener('click', saveDesktopComment);
+
+    sidebarCommentInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.metaKey) {
+        saveDesktopComment();
+      }
+    });
+
+    function saveDesktopComment() {
+      const commentText = sidebarCommentInput.value.trim();
+      if (!commentText || !pendingSelection) return;
+
+      const commentId = ++commentIdCounter;
+
+      try {
+        const span = document.createElement('span');
+        span.setAttribute('data-comment-id', commentId);
+        pendingSelection.range.surroundContents(span);
+      } catch (e) {}
+
+      comments.push({
+        id: commentId,
+        selectedText: pendingSelection.text,
+        lineNumber: pendingSelection.lineNumber,
+        comment: commentText
+      });
+
+      renderComments();
+      closeDesktopInput();
+    }
+
+    document.getElementById('cancelSidebarComment').addEventListener('click', closeDesktopInput);
+
+    var savedSelectionRange = null;
+
+    function saveEditorSelection() {
+      const sel = window.getSelection();
+      if (sel.rangeCount > 0 && contentEditor.contains(sel.anchorNode)) {
+        savedSelectionRange = sel.getRangeAt(0).cloneRange();
+      }
+    }
+
+    function closeDesktopInput() {
+      sidebarInput.classList.remove('active');
+      selectionTooltip.classList.remove('active');
+      pendingSelection = null;
+      contentEditor.focus();
+      if (savedSelectionRange) {
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        // Collapse to end of the saved range so cursor lands after the selection
+        const collapsed = savedSelectionRange.cloneRange();
+        collapsed.collapse(false);
+        sel.addRange(collapsed);
+        savedSelectionRange = null;
+      }
+    }
+    
+    document.addEventListener('click', (e) => {
+      if (isMobile()) return;
+      if (e.target === inputText) return;
+      // Hide tooltip if clicking outside tooltip and content editor
+      if (!selectionTooltip.contains(e.target) && !contentEditor.contains(e.target) && !sidebarInput.contains(e.target)) {
+        selectionTooltip.classList.remove('active');
+      }
+    });
+    
+    // === MOBILE: Handle text selection ===
+    function handleMobileSelection() {
+      const selection = window.getSelection();
+      const selectedText = selection.toString().trim();
+      
+      if (selectedText.length > 0 && contentEditor.contains(selection.anchorNode)) {
+        currentSelection = {
+          text: selectedText,
+          range: selection.getRangeAt(0).cloneRange(),
+          lineNumber: findLineNumber(selectedText)
+        };
+        addCommentBtn.classList.add('active');
+      } else {
+        currentSelection = null;
+        addCommentBtn.classList.remove('active');
+        addCommentBtn.style.bottom = '20px'; // Reset position
+      }
+    }
+    
+    document.addEventListener('selectionchange', () => {
+      if (isMobile() && editorMode.classList.contains('active')) {
+        setTimeout(handleMobileSelection, 10);
+      }
+    });
+    
+    // Mobile: Add comment button
+    addCommentBtn.addEventListener('click', () => {
+      if (currentSelection) {
+        selectedPreview.textContent = '"' + currentSelection.text.substring(0, 100) + (currentSelection.text.length > 100 ? '...' : '') + '"';
+        selectedPreview.classList.add('active');
+        openSheet();
+        mobileCommentInput.focus();
+      }
+    });
+    
+    // Mobile: Sheet controls
+    function openSheet() {
+      bottomSheet.classList.add('active');
+      overlay.classList.add('active');
+    }
+    
+    function closeSheet() {
+      bottomSheet.classList.remove('active');
+      overlay.classList.remove('active');
+      selectedPreview.classList.remove('active');
+      mobileCommentInput.value = '';
+      updateSendBtn();
+    }
+    
+    document.getElementById('closeSheet').addEventListener('click', closeSheet);
+    overlay.addEventListener('click', closeSheet);
+    headerCommentsBtn.addEventListener('click', openSheet);
+    
+    // Mobile: Input handling
+    mobileCommentInput.addEventListener('input', () => {
+      mobileCommentInput.style.height = 'auto';
+      mobileCommentInput.style.height = Math.min(mobileCommentInput.scrollHeight, 120) + 'px';
+      updateSendBtn();
+    });
+    
+    function updateSendBtn() {
+      sendBtn.disabled = !mobileCommentInput.value.trim();
+    }
+    
+    // Mobile: Send comment
+    sendBtn.addEventListener('click', sendMobileComment);
+    
+    mobileCommentInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMobileComment();
+      }
+    });
+    
+    function sendMobileComment() {
+      const text = mobileCommentInput.value.trim();
+      if (!text) return;
+      
+      const commentId = ++commentIdCounter;
+      
+      if (currentSelection) {
+        try {
+          const span = document.createElement('span');
+          span.setAttribute('data-comment-id', commentId);
+          currentSelection.range.surroundContents(span);
+        } catch (e) {}
+        
+        comments.push({
+          id: commentId,
+          selectedText: currentSelection.text,
+          lineNumber: currentSelection.lineNumber,
+          comment: text
+        });
+      } else {
+        comments.push({
+          id: commentId,
+          selectedText: null,
+          lineNumber: null,
+          comment: text
+        });
+      }
+      
+      currentSelection = null;
+      mobileCommentInput.value = '';
+      mobileCommentInput.style.height = 'auto';
+      selectedPreview.classList.remove('active');
+      addCommentBtn.classList.remove('active');
+      addCommentBtn.style.bottom = '20px';
+      updateSendBtn();
+      renderComments();
+    }
+    
+    // Render comments (both desktop and mobile)
+    function renderComments() {
+      // Desktop
+      if (comments.length === 0) {
+        commentsList.innerHTML = '<div class="empty-state">Select text to add a comment</div>';
+      } else {
+        commentsList.innerHTML = comments.map(c => `
+          <div class="comment-card" data-id="${c.id}">
+            ${c.selectedText ? `<div class="quoted">"${escapeHtml(c.selectedText.substring(0, 100))}${c.selectedText.length > 100 ? '...' : ''}"</div>` : ''}
+            <div class="comment-text">${escapeHtml(c.comment)}</div>
+            <div class="comment-actions">
+              <button onclick="deleteComment(${c.id})">Delete</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      
+      // Mobile
+      if (comments.length === 0) {
+        mobileCommentsList.innerHTML = '<div class="empty-state">No comments yet. Select text to add feedback.</div>';
+        headerBadge.classList.remove('active');
+      } else {
+        mobileCommentsList.innerHTML = comments.map(c => `
+          <div class="comment-bubble" data-id="${c.id}">
+            ${c.selectedText ? `<div class="quoted">"${escapeHtml(c.selectedText.substring(0, 150))}${c.selectedText.length > 150 ? '...' : ''}"</div>` : ''}
+            <div class="text">${escapeHtml(c.comment)}</div>
+            <button class="delete-btn" onclick="deleteComment(${c.id})">Delete</button>
+          </div>
+        `).join('');
+        
+        headerBadge.textContent = comments.length;
+        headerBadge.classList.add('active');
+      }
+      
+      mobileCommentsList.scrollTop = mobileCommentsList.scrollHeight;
+    }
+    
+    // Delete comment
+    window.deleteComment = function(id) {
+      comments = comments.filter(c => c.id !== id);
+
+      const span = contentEditor.querySelector(`[data-comment-id="${id}"]`);
+      if (span) {
+        const text = document.createTextNode(span.textContent);
+        span.parentNode.replaceChild(text, span);
+      }
+
+      renderComments();
+    };
+
+    // === Settings ===
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const closeSettings = document.getElementById('closeSettings');
+    const showChangesToggle = document.getElementById('showChangesToggle');
+    const darkModeToggle = document.getElementById('darkModeToggle');
+    const systemPrefToggle = document.getElementById('systemPrefToggle');
+
+    let showChangesEnabled = true; // Default ON
+    let useSystemPref = false;
+
+    settingsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settingsPanel.classList.toggle('active');
+    });
+
+    closeSettings.addEventListener('click', () => {
+      settingsPanel.classList.remove('active');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!settingsPanel.contains(e.target) && e.target !== settingsBtn) {
+        settingsPanel.classList.remove('active');
+      }
+    });
+
+    showChangesToggle.addEventListener('change', () => {
+      showChangesEnabled = showChangesToggle.checked;
+      const currentText = getPlainText();
+      if (showChangesEnabled && hasEdits) {
+        renderDiff(currentText);
+      } else {
+        // Remove track changes markup, keep plain text
+        contentEditor.textContent = currentText;
+      }
+    });
+
+    // Appearance settings
+    function applyTheme() {
+      if (useSystemPref) {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.body.classList.toggle('light-mode', !prefersDark);
+        darkModeToggle.checked = prefersDark;
+        darkModeToggle.disabled = true;
+      } else {
+        darkModeToggle.disabled = false;
+        document.body.classList.toggle('light-mode', !darkModeToggle.checked);
+      }
+    }
+
+    darkModeToggle.addEventListener('change', () => {
+      if (!useSystemPref) applyTheme();
+    });
+
+    systemPrefToggle.addEventListener('change', () => {
+      useSystemPref = systemPrefToggle.checked;
+      applyTheme();
+    });
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (useSystemPref) applyTheme();
+    });
+
+    // === Inline Track Changes ===
+    let hasEdits = false;
+    let trackChangesTimeout = null;
+    let isUpdatingTrackChanges = false;
+
+    // Get plain text (current edited version)
+    function getPlainText() {
+      return contentEditor.textContent;
+    }
+
+    // Get cursor position as text offset
+    function getCursorOffset() {
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return 0;
+      const range = sel.getRangeAt(0);
+      const preRange = range.cloneRange();
+      preRange.selectNodeContents(contentEditor);
+      preRange.setEnd(range.startContainer, range.startOffset);
+      return preRange.toString().length;
+    }
+
+    // Set cursor position from text offset
+    function setCursorOffset(offset) {
+      const sel = window.getSelection();
+      const range = document.createRange();
+      let currentOffset = 0;
+      let found = false;
+
+      function walk(node) {
+        if (found) return;
+        if (node.nodeType === Node.TEXT_NODE) {
+          const len = node.textContent.length;
+          if (currentOffset + len >= offset) {
+            range.setStart(node, offset - currentOffset);
+            range.collapse(true);
+            found = true;
+          } else {
+            currentOffset += len;
+          }
+        } else {
+          for (const child of node.childNodes) {
+            walk(child);
+            if (found) break;
+          }
+        }
+      }
+
+      walk(contentEditor);
+      if (found) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    }
+
+    contentEditor.addEventListener('input', () => {
+      if (isUpdatingTrackChanges) return;
+
+      clearTimeout(trackChangesTimeout);
+      trackChangesTimeout = setTimeout(() => {
+        const currentText = getPlainText();
+        hasEdits = currentText !== originalText;
+
+        if (!hasEdits) {
+          // Text matches original - ensure clean state (handles undo)
+          contentEditor.textContent = originalText;
+        } else if (showChangesEnabled) {
+          // Text differs and track changes enabled - render diff
+          renderDiff(currentText);
+        }
+        // If hasEdits && !showChangesEnabled, leave as-is (user's plain edits)
+      }, 300);
+    });
+
+    function renderDiff(currentText) {
+      isUpdatingTrackChanges = true;
+      const cursorOffset = getCursorOffset();
+
+      contentEditor.innerHTML = computeWordDiff(originalText, currentText);
+      setCursorOffset(cursorOffset);
+
+      isUpdatingTrackChanges = false;
+    }
+
+    function computeWordDiff(original, current) {
+      // If identical, return plain text (no diff markup)
+      if (original === current) {
+        return escapeHtml(current);
+      }
+
+      const origWords = tokenize(original);
+      const currWords = tokenize(current);
+
+      // If tokenized arrays are identical, return plain text
+      if (origWords.length === currWords.length &&
+          origWords.every((w, i) => w === currWords[i])) {
+        return escapeHtml(current);
+      }
+
+      // Simple LCS-based diff
+      const lcs = computeLCS(origWords, currWords);
+      const result = [];
+      let oi = 0, ci = 0, li = 0;
+
+      while (oi < origWords.length || ci < currWords.length) {
+        // Check if current positions have identical words - show as unchanged
+        if (oi < origWords.length && ci < currWords.length && origWords[oi] === currWords[ci]) {
+          result.push(escapeHtml(currWords[ci]));
+          oi++; ci++;
+          if (li < lcs.length && lcs[li] === currWords[ci-1]) li++;
+        } else if (li < lcs.length && oi < origWords.length && ci < currWords.length &&
+            origWords[oi] === lcs[li] && currWords[ci] === lcs[li]) {
+          // Common word via LCS
+          result.push(escapeHtml(currWords[ci]));
+          oi++; ci++; li++;
+        } else if (li < lcs.length && ci < currWords.length && currWords[ci] === lcs[li]) {
+          // Deletion - skip, only show additions
+          oi++;
+        } else if (li < lcs.length && oi < origWords.length && origWords[oi] === lcs[li]) {
+          // Addition
+          result.push(`<span class="addition">${escapeHtml(currWords[ci])}</span>`);
+          ci++;
+        } else if (oi < origWords.length && ci < currWords.length) {
+          // Both have words but neither matches LCS - check if they're the same
+          if (origWords[oi] === currWords[ci]) {
+            result.push(escapeHtml(currWords[ci]));
+            oi++; ci++;
+          } else {
+            // Different words - show replacement as addition only
+            result.push(`<span class="addition">${escapeHtml(currWords[ci])}</span>`);
+            oi++; ci++;
+          }
+        } else if (oi < origWords.length) {
+          // Only original has more - skip deleted words
+          oi++;
+        } else if (ci < currWords.length) {
+          // Only current has more - addition
+          result.push(`<span class="addition">${escapeHtml(currWords[ci])}</span>`);
+          ci++;
+        }
+      }
+
+      return result.join('');
+    }
+
+    function tokenize(text) {
+      // Split into words and whitespace, preserving all
+      return text.split(/(\s+)/).filter(t => t.length > 0);
+    }
+
+    function computeLCS(a, b) {
+      const m = a.length, n = b.length;
+      const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0));
+
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          if (a[i-1] === b[j-1]) {
+            dp[i][j] = dp[i-1][j-1] + 1;
+          } else {
+            dp[i][j] = Math.max(dp[i-1][j], dp[i][j-1]);
+          }
+        }
+      }
+
+      // Backtrack to find LCS
+      const lcs = [];
+      let i = m, j = n;
+      while (i > 0 && j > 0) {
+        if (a[i-1] === b[j-1]) {
+          lcs.unshift(a[i-1]);
+          i--; j--;
+        } else if (dp[i-1][j] > dp[i][j-1]) {
+          i--;
+        } else {
+          j--;
+        }
+      }
+
+      return lcs;
+    }
+    
+    // Tap highlighted text
+    contentEditor.addEventListener('click', (e) => {
+      if (e.target.hasAttribute('data-comment-id')) {
+        const id = parseInt(e.target.getAttribute('data-comment-id'));
+        if (isMobile()) {
+          openSheet();
+          setTimeout(() => {
+            const bubble = mobileCommentsList.querySelector(`[data-id="${id}"]`);
+            if (bubble) bubble.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 300);
+        }
+      }
+    });
+    
+    // Export
+    exportBtn.addEventListener('click', () => {
+      const currentText = getPlainText();
+      const output = generateMarkdown(currentText);
+      exportOutput.textContent = output;
+      modalOverlay.classList.add('active');
+    });
+    
+    function generateMarkdown(currentText) {
+      let md = '# Feedback\n\n';
+
+      if (comments.length > 0) {
+        md += 'Comments:\n';
+        comments.forEach((c) => {
+          const loc = c.lineNumber ? `[L${c.lineNumber}]` : '';
+          const quote = c.selectedText ? `"${c.selectedText.substring(0, 80).replace(/\n/g, ' ')}${c.selectedText.length > 80 ? '...' : ''}"` : '';
+          if (loc && quote) {
+            md += `- ${loc} ${quote} → ${c.comment}\n`;
+          } else if (quote) {
+            md += `- ${quote} → ${c.comment}\n`;
+          } else {
+            md += `- ${c.comment}\n`;
+          }
+        });
+        md += '\n';
+      }
+
+      const diff = computeDiff(originalText, currentText);
+      if (diff.hasChanges) {
+        md += 'Edits:\n';
+        md += diff.markdown;
+      }
+
+      if (comments.length === 0 && !diff.hasChanges) {
+        md += '*No comments or edits made.*\n';
+      }
+
+      return md;
+    }
+    
+    function computeDiff(original, current) {
+      if (original === current) return { hasChanges: false, markdown: '' };
+
+      const origLines = original.split(/\r?\n/);
+      const currLines = current.split(/\r?\n/);
+      const CONTEXT = 1; // lines of context around changes
+
+      // First pass: compute full diff with line types
+      const diffLines = [];
+      let i = 0, j = 0;
+
+      while (i < origLines.length || j < currLines.length) {
+        const orig = origLines[i];
+        const curr = currLines[j];
+
+        if (i >= origLines.length) {
+          diffLines.push({ type: '+', text: curr });
+          j++;
+        } else if (j >= currLines.length) {
+          diffLines.push({ type: '-', text: orig });
+          i++;
+        } else if (orig === curr) {
+          diffLines.push({ type: ' ', text: orig });
+          i++;
+          j++;
+        } else {
+          let foundInCurr = currLines.indexOf(orig, j);
+          let foundInOrig = origLines.indexOf(curr, i);
+
+          if (foundInCurr !== -1 && (foundInOrig === -1 || foundInCurr - j <= foundInOrig - i)) {
+            diffLines.push({ type: '+', text: curr });
+            j++;
+          } else if (foundInOrig !== -1) {
+            diffLines.push({ type: '-', text: orig });
+            i++;
+          } else {
+            diffLines.push({ type: '-', text: orig });
+            diffLines.push({ type: '+', text: curr });
+            i++;
+            j++;
+          }
+        }
+      }
+
+      // Find which lines are changes
+      const changeIndices = new Set();
+      diffLines.forEach((line, idx) => {
+        if (line.type !== ' ') changeIndices.add(idx);
+      });
+
+      if (changeIndices.size === 0) return { hasChanges: false, markdown: '' };
+
+      // Mark lines to include (changes + context)
+      const includeIndices = new Set();
+      changeIndices.forEach(idx => {
+        for (let c = idx - CONTEXT; c <= idx + CONTEXT; c++) {
+          if (c >= 0 && c < diffLines.length) includeIndices.add(c);
+        }
+      });
+
+      // Build output with separators for gaps
+      let md = '```diff\n';
+      let lastIncluded = -2;
+
+      diffLines.forEach((line, idx) => {
+        if (includeIndices.has(idx)) {
+          if (lastIncluded !== -2 && idx - lastIncluded > 1) {
+            md += '...\n';
+          }
+          md += `${line.type}${line.text}\n`;
+          lastIncluded = idx;
+        }
+      });
+
+      md += '```\n';
+
+      return { hasChanges: true, markdown: md };
+    }
+    
+    document.getElementById('copyExport').addEventListener('click', () => {
+      navigator.clipboard.writeText(exportOutput.textContent);
+      document.getElementById('copyExport').textContent = 'Copied!';
+      setTimeout(() => {
+        document.getElementById('copyExport').textContent = 'Copy to Clipboard';
+      }, 2000);
+    });
+    
+    document.getElementById('closeModal').addEventListener('click', () => {
+      modalOverlay.classList.remove('active');
+    });
+    
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) modalOverlay.classList.remove('active');
+    });
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDesktopInput();
+        closeSheet();
+        modalOverlay.classList.remove('active');
+      }
+    });
+
+    // Auto-load from file param (used by /hmm command)
+    const urlParams = new URLSearchParams(window.location.search);
+    const preloadFile = urlParams.get('file');
+    if (preloadFile) {
+      fetch(preloadFile)
+        .then(r => { if (r.ok) return r.text(); throw new Error('no preload'); })
+        .then(text => {
+          if (text.trim()) {
+            inputText.value = text;
+            startBtn.click();
+          }
+        })
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>

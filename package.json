@@ -1,0 +1,8 @@
+{
+  "scripts": {
+    "test": "node test-track-changes.js"
+  },
+  "devDependencies": {
+    "jsdom": "^27.0.1"
+  }
+}
