@@ -399,6 +399,21 @@
       background: rgba(68, 170, 68, 0.25);
     }
 
+    .content-editor .deletion {
+      text-decoration: line-through;
+      opacity: 0.55;
+      color: #ff6b6b;
+      background: rgba(255, 80, 80, 0.15);
+      border-radius: 2px;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: default;
+    }
+
+    body.light-mode .content-editor .deletion {
+      color: #cc3333;
+      background: rgba(255, 80, 80, 0.12);
+    }
 
     /* Desktop selection tooltip */
     .selection-tooltip {
@@ -812,6 +827,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/diff@8.0.3/dist/diff.min.js"></script>
   <script>
     // State
     let originalText = '';
@@ -1308,23 +1324,68 @@
     let trackChangesTimeout = null;
     let isUpdatingTrackChanges = false;
 
-    // Get plain text (current edited version)
+    // Get plain text (current edited version), excluding deletion spans
     function getPlainText() {
-      return contentEditor.textContent;
+      if (!contentEditor.querySelector('.deletion')) {
+        return contentEditor.textContent;
+      }
+      let result = '';
+      function collect(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          result += node.textContent;
+        } else if (node.nodeType === Node.ELEMENT_NODE &&
+                   !node.classList.contains('deletion')) {
+          for (const child of node.childNodes) {
+            collect(child);
+          }
+        }
+      }
+      for (const child of contentEditor.childNodes) {
+        collect(child);
+      }
+      return result;
     }
 
-    // Get cursor position as text offset
+    // Check if a node is inside a .deletion span
+    function isDeletionNode(node) {
+      while (node && node !== contentEditor) {
+        if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('deletion')) return true;
+        node = node.parentNode;
+      }
+      return false;
+    }
+
+    // Get cursor position as text offset (skipping deletion spans)
     function getCursorOffset() {
       const sel = window.getSelection();
       if (!sel.rangeCount) return 0;
       const range = sel.getRangeAt(0);
-      const preRange = range.cloneRange();
-      preRange.selectNodeContents(contentEditor);
-      preRange.setEnd(range.startContainer, range.startOffset);
-      return preRange.toString().length;
+      let offset = 0;
+
+      function walk(node) {
+        if (node === range.startContainer) {
+          if (!isDeletionNode(node)) {
+            offset += range.startOffset;
+          }
+          return true;
+        }
+        if (node.nodeType === Node.TEXT_NODE) {
+          if (!isDeletionNode(node)) {
+            offset += node.textContent.length;
+          }
+        } else {
+          for (const child of node.childNodes) {
+            if (walk(child)) return true;
+          }
+        }
+        return false;
+      }
+
+      walk(contentEditor);
+      return offset;
     }
 
-    // Set cursor position from text offset
+    // Set cursor position from text offset (skipping deletion spans)
     function setCursorOffset(offset) {
       const sel = window.getSelection();
       const range = document.createRange();
@@ -1333,6 +1394,7 @@
 
       function walk(node) {
         if (found) return;
+        if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('deletion')) return;
         if (node.nodeType === Node.TEXT_NODE) {
           const len = node.textContent.length;
           if (currentOffset + len >= offset) {
@@ -1357,6 +1419,139 @@
       }
     }
 
+    // Keyboard navigation: skip over contenteditable="false" deletion spans
+    contentEditor.addEventListener('keydown', (e) => {
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      if (!range.collapsed) return;
+
+      const node = range.startContainer;
+      const offset = range.startOffset;
+
+      function findDeletionSpan(startNode, direction) {
+        if (direction === 'forward') {
+          if (startNode.nodeType === Node.TEXT_NODE && offset < startNode.textContent.length) return null;
+          let next = startNode.nodeType === Node.TEXT_NODE ? startNode.nextSibling : startNode.childNodes[offset];
+          while (next && next.nodeType === Node.TEXT_NODE && next.textContent.length === 0) next = next.nextSibling;
+          if (next && next.nodeType === Node.ELEMENT_NODE && next.classList.contains('deletion')) return next;
+        } else {
+          if (startNode.nodeType === Node.TEXT_NODE && offset > 0) return null;
+          let prev = startNode.nodeType === Node.TEXT_NODE ? startNode.previousSibling : (offset > 0 ? startNode.childNodes[offset - 1] : null);
+          while (prev && prev.nodeType === Node.TEXT_NODE && prev.textContent.length === 0) prev = prev.previousSibling;
+          if (prev && prev.nodeType === Node.ELEMENT_NODE && prev.classList.contains('deletion')) return prev;
+        }
+        return null;
+      }
+
+      if (e.key === 'ArrowRight' || e.key === 'Delete') {
+        const delSpan = findDeletionSpan(node, 'forward');
+        if (delSpan) {
+          e.preventDefault();
+          const newRange = document.createRange();
+          if (delSpan.nextSibling) {
+            newRange.setStart(delSpan.nextSibling, 0);
+          } else {
+            newRange.setStartAfter(delSpan);
+          }
+          newRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+        }
+      } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') {
+        const delSpan = findDeletionSpan(node, 'backward');
+        if (delSpan) {
+          e.preventDefault();
+          const newRange = document.createRange();
+          if (delSpan.previousSibling) {
+            const prev = delSpan.previousSibling;
+            if (prev.nodeType === Node.TEXT_NODE) {
+              newRange.setStart(prev, prev.textContent.length);
+            } else {
+              newRange.setStartAfter(prev);
+            }
+          } else {
+            newRange.setStartBefore(delSpan);
+          }
+          newRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+        }
+      }
+    });
+
+    // Save comment spans as offset data relative to plain text (excluding deletions)
+    function saveCommentSpans() {
+      const spans = contentEditor.querySelectorAll('[data-comment-id]');
+      if (spans.length === 0) return [];
+      const saved = [];
+      for (const span of spans) {
+        const commentId = span.getAttribute('data-comment-id');
+        const text = span.textContent;
+        let startOffset = 0;
+        function walk(node) {
+          if (node === span) return true;
+          if (node.nodeType === Node.TEXT_NODE) {
+            if (!isDeletionNode(node)) startOffset += node.textContent.length;
+          } else if (node.nodeType === Node.ELEMENT_NODE) {
+            if (node.classList.contains('deletion')) return false;
+            for (const child of node.childNodes) {
+              if (walk(child)) return true;
+            }
+          }
+          return false;
+        }
+        walk(contentEditor);
+        saved.push({ commentId, text, startOffset, endOffset: startOffset + text.length });
+      }
+      return saved;
+    }
+
+    // Restore comment spans by finding text at saved offsets
+    function restoreCommentSpans(savedSpans) {
+      if (savedSpans.length === 0) return;
+      for (const { commentId, startOffset, endOffset } of savedSpans) {
+        let currentOffset = 0;
+        let startNode = null, startOff = 0, endNode = null, endOff = 0;
+
+        function walk(node) {
+          if (startNode && endNode) return;
+          if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('deletion')) return;
+          if (node.nodeType === Node.TEXT_NODE) {
+            const len = node.textContent.length;
+            if (!startNode && currentOffset + len > startOffset) {
+              startNode = node;
+              startOff = startOffset - currentOffset;
+            }
+            if (!endNode && currentOffset + len >= endOffset) {
+              endNode = node;
+              endOff = endOffset - currentOffset;
+            }
+            currentOffset += len;
+          } else {
+            for (const child of node.childNodes) {
+              walk(child);
+              if (startNode && endNode) return;
+            }
+          }
+        }
+        walk(contentEditor);
+
+        if (startNode && endNode) {
+          try {
+            const range = document.createRange();
+            range.setStart(startNode, startOff);
+            range.setEnd(endNode, endOff);
+            const span = document.createElement('span');
+            span.setAttribute('data-comment-id', commentId);
+            range.surroundContents(span);
+          } catch (e) {
+            // If range crosses element boundaries, skip gracefully
+          }
+        }
+      }
+    }
+
     contentEditor.addEventListener('input', () => {
       if (isUpdatingTrackChanges) return;
 
@@ -1367,7 +1562,9 @@
 
         if (!hasEdits) {
           // Text matches original - ensure clean state (handles undo)
+          const commentData = saveCommentSpans();
           contentEditor.textContent = originalText;
+          restoreCommentSpans(commentData);
         } else if (showChangesEnabled) {
           // Text differs and track changes enabled - render diff
           renderDiff(currentText);
@@ -1379,108 +1576,26 @@
     function renderDiff(currentText) {
       isUpdatingTrackChanges = true;
       const cursorOffset = getCursorOffset();
+      const commentData = saveCommentSpans();
 
+      // Note: innerHTML is safe here — content is generated internally by
+      // computeWordDiff from originalText/currentText, not from external input.
       contentEditor.innerHTML = computeWordDiff(originalText, currentText);
+      restoreCommentSpans(commentData);
       setCursorOffset(cursorOffset);
 
       isUpdatingTrackChanges = false;
     }
 
+    // Uses jsdiff (Diff global from CDN) — keep in sync with test-track-changes.js
     function computeWordDiff(original, current) {
-      // If identical, return plain text (no diff markup)
-      if (original === current) {
-        return escapeHtml(current);
-      }
-
-      const origWords = tokenize(original);
-      const currWords = tokenize(current);
-
-      // If tokenized arrays are identical, return plain text
-      if (origWords.length === currWords.length &&
-          origWords.every((w, i) => w === currWords[i])) {
-        return escapeHtml(current);
-      }
-
-      // Simple LCS-based diff
-      const lcs = computeLCS(origWords, currWords);
-      const result = [];
-      let oi = 0, ci = 0, li = 0;
-
-      while (oi < origWords.length || ci < currWords.length) {
-        // Check if current positions have identical words - show as unchanged
-        if (oi < origWords.length && ci < currWords.length && origWords[oi] === currWords[ci]) {
-          result.push(escapeHtml(currWords[ci]));
-          oi++; ci++;
-          if (li < lcs.length && lcs[li] === currWords[ci-1]) li++;
-        } else if (li < lcs.length && oi < origWords.length && ci < currWords.length &&
-            origWords[oi] === lcs[li] && currWords[ci] === lcs[li]) {
-          // Common word via LCS
-          result.push(escapeHtml(currWords[ci]));
-          oi++; ci++; li++;
-        } else if (li < lcs.length && ci < currWords.length && currWords[ci] === lcs[li]) {
-          // Deletion - skip, only show additions
-          oi++;
-        } else if (li < lcs.length && oi < origWords.length && origWords[oi] === lcs[li]) {
-          // Addition
-          result.push(`<span class="addition">${escapeHtml(currWords[ci])}</span>`);
-          ci++;
-        } else if (oi < origWords.length && ci < currWords.length) {
-          // Both have words but neither matches LCS - check if they're the same
-          if (origWords[oi] === currWords[ci]) {
-            result.push(escapeHtml(currWords[ci]));
-            oi++; ci++;
-          } else {
-            // Different words - show replacement as addition only
-            result.push(`<span class="addition">${escapeHtml(currWords[ci])}</span>`);
-            oi++; ci++;
-          }
-        } else if (oi < origWords.length) {
-          // Only original has more - skip deleted words
-          oi++;
-        } else if (ci < currWords.length) {
-          // Only current has more - addition
-          result.push(`<span class="addition">${escapeHtml(currWords[ci])}</span>`);
-          ci++;
-        }
-      }
-
-      return result.join('');
-    }
-
-    function tokenize(text) {
-      // Split into words and whitespace, preserving all
-      return text.split(/(\s+)/).filter(t => t.length > 0);
-    }
-
-    function computeLCS(a, b) {
-      const m = a.length, n = b.length;
-      const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0));
-
-      for (let i = 1; i <= m; i++) {
-        for (let j = 1; j <= n; j++) {
-          if (a[i-1] === b[j-1]) {
-            dp[i][j] = dp[i-1][j-1] + 1;
-          } else {
-            dp[i][j] = Math.max(dp[i-1][j], dp[i][j-1]);
-          }
-        }
-      }
-
-      // Backtrack to find LCS
-      const lcs = [];
-      let i = m, j = n;
-      while (i > 0 && j > 0) {
-        if (a[i-1] === b[j-1]) {
-          lcs.unshift(a[i-1]);
-          i--; j--;
-        } else if (dp[i-1][j] > dp[i][j-1]) {
-          i--;
-        } else {
-          j--;
-        }
-      }
-
-      return lcs;
+      if (original === current) return escapeHtml(current);
+      return Diff.diffWords(original, current).map(part => {
+        const escaped = escapeHtml(part.value);
+        if (part.added) return `<span class="addition">${escaped}</span>`;
+        if (part.removed) return `<span class="deletion" contenteditable="false">${escaped}</span>`;
+        return escaped;
+      }).join('');
     }
     
     // Tap highlighted text

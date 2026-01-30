@@ -3,6 +3,7 @@
     "test": "node test-track-changes.js"
   },
   "devDependencies": {
+    "diff": "^8.0.3",
     "jsdom": "^27.0.1"
   }
 }
