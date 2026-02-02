@@ -823,6 +823,7 @@
       <div class="modal-actions">
         <button class="btn btn-secondary" id="closeModal">Close</button>
         <button class="btn btn-primary" id="copyExport">Copy to Clipboard</button>
+        <button class="btn btn-primary" id="sendToClaude" style="background:#5b9cf5;color:#fff;">Send to Claude</button>
       </div>
     </div>
   </div>
@@ -1758,6 +1759,46 @@
         closeDesktopInput();
         closeSheet();
         modalOverlay.classList.remove('active');
+      }
+    });
+
+    // === Send to Claude ===
+    const sendToClaudeBtn = document.getElementById('sendToClaude');
+
+    sendToClaudeBtn.addEventListener('click', async () => {
+      const markdown = exportOutput.textContent;
+      if (!markdown) return;
+
+      sendToClaudeBtn.textContent = 'Sending...';
+      sendToClaudeBtn.disabled = true;
+
+      try {
+        const res = await fetch('/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ markdown })
+        });
+
+        if (res.ok) {
+          sendToClaudeBtn.textContent = 'Sent!';
+          sendToClaudeBtn.style.background = '#4caf50';
+          setTimeout(() => {
+            modalOverlay.classList.remove('active');
+            sendToClaudeBtn.textContent = 'Send to Claude';
+            sendToClaudeBtn.style.background = '#5b9cf5';
+            sendToClaudeBtn.disabled = false;
+          }, 1500);
+        } else {
+          throw new Error('Server error');
+        }
+      } catch {
+        sendToClaudeBtn.textContent = 'Failed';
+        sendToClaudeBtn.style.background = '#e53935';
+        setTimeout(() => {
+          sendToClaudeBtn.textContent = 'Send to Claude';
+          sendToClaudeBtn.style.background = '#5b9cf5';
+          sendToClaudeBtn.disabled = false;
+        }, 2000);
       }
     });
 
