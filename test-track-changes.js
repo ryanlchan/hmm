@@ -4,9 +4,16 @@
 
 const { JSDOM } = require('jsdom');
 const Diff = require('diff');
+const MarkdownIt = require('markdown-it');
+const fs = require('fs');
 
 const dom = new JSDOM('<!DOCTYPE html><div id="editor" contenteditable="true"></div>');
 const { document, Node } = dom.window;
+const markdown = new MarkdownIt({
+  html: false,
+  linkify: true,
+  breaks: true
+});
 
 // === Functions matching index.html production code ===
 
@@ -54,6 +61,202 @@ function getPlainText(editor) {
     collect(child);
   }
   return result;
+}
+
+function canSendToClaude(hostname) {
+  return hostname === '' || hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+}
+
+function getPreloadedTextFromFragment(hash) {
+  if (!hash || !hash.startsWith('#')) return null;
+  const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
+  const params = new URLSearchParams(fragment);
+  const text = params.get('text');
+  return text && text.trim() ? text : null;
+}
+
+function scrubPreloadHashFromUrl(urlString) {
+  const url = new URL(urlString);
+  if (getPreloadedTextFromFragment(url.hash)) {
+    url.hash = '';
+  }
+  return url.toString();
+}
+
+function renderMarkdownToHtml(text) {
+  return markdown.render(text || '');
+}
+
+function getRenderedCommentText(text) {
+  if (typeof text !== 'string') return '';
+
+  const previewDom = new JSDOM(`<div id="rendered">${renderMarkdownToHtml(text)}</div>`);
+  const previewText = previewDom.window.document.getElementById('rendered').textContent.replace(/\s+/g, ' ').trim();
+
+  return previewText || text.replace(/\s+/g, ' ').trim();
+}
+
+function createPreviewTextSegments(container) {
+  const walker = container.ownerDocument.createTreeWalker(
+    container,
+    dom.window.NodeFilter.SHOW_TEXT
+  );
+
+  const segments = [];
+  let currentOffset = 0;
+  let textNode = walker.nextNode();
+
+  while (textNode) {
+    const text = textNode.textContent;
+    const startOffset = currentOffset;
+    const endOffset = startOffset + text.length;
+    segments.push({ node: textNode, text, startOffset, endOffset });
+    currentOffset = endOffset;
+    textNode = walker.nextNode();
+  }
+
+  return segments;
+}
+
+function findNextUnusedMatch(sourceText, searchText, usedRanges, preferredOffset) {
+  if (!searchText) return null;
+
+  const normalizedPreferredOffset = Math.max(0, Math.min(preferredOffset || 0, sourceText.length));
+  const candidates = [];
+  let index = sourceText.indexOf(searchText, 0);
+
+  while (index !== -1) {
+    const end = index + searchText.length;
+    const overlaps = usedRanges.some(range => index < range.end && end > range.start);
+    if (!overlaps) {
+      candidates.push({ start: index, end });
+    }
+    index = sourceText.indexOf(searchText, index + 1);
+  }
+
+  if (candidates.length === 0) return null;
+
+  const nextCandidate = candidates.find(candidate => candidate.start >= normalizedPreferredOffset);
+  return nextCandidate || candidates[0];
+}
+
+function insertPreviewMarkerAtOffset(container, offset, commentId) {
+  const segments = createPreviewTextSegments(container);
+
+  for (const segment of segments) {
+    if (offset < segment.startOffset || offset > segment.endOffset) continue;
+
+    const localOffset = offset - segment.startOffset;
+    const marker = container.ownerDocument.createElement('span');
+    marker.className = 'comment-anchor-marker';
+    marker.setAttribute('data-comment-anchor-id', commentId);
+
+    if (localOffset === 0) {
+      segment.node.parentNode.insertBefore(marker, segment.node);
+      return true;
+    }
+
+    if (localOffset === segment.text.length) {
+      segment.node.parentNode.insertBefore(marker, segment.node.nextSibling);
+      return true;
+    }
+
+    const trailingNode = segment.node.splitText(localOffset);
+    trailingNode.parentNode.insertBefore(marker, trailingNode);
+    return true;
+  }
+
+  if (offset === 0 && container.firstChild) {
+    const marker = container.ownerDocument.createElement('span');
+    marker.className = 'comment-anchor-marker';
+    marker.setAttribute('data-comment-anchor-id', commentId);
+    container.insertBefore(marker, container.firstChild);
+    return true;
+  }
+
+  return false;
+}
+
+function injectCommentAnchors(container, commentAnchors) {
+  if (!commentAnchors || commentAnchors.length === 0) return;
+
+  const anchors = [...commentAnchors]
+    .filter(anchor => anchor && anchor.commentId)
+    .map((anchor, index) => ({
+      commentId: anchor.commentId,
+      index,
+      searchText: getRenderedCommentText(anchor.selectedText || anchor.text || '')
+    }))
+    .filter(anchor => anchor.searchText)
+    .sort((a, b) => a.index - b.index || String(a.commentId).localeCompare(String(b.commentId)));
+
+  if (anchors.length === 0) return;
+
+  const segments = createPreviewTextSegments(container);
+  const previewText = segments.map(segment => segment.text).join('');
+  const usedRanges = [];
+  let preferredOffset = 0;
+  const matches = [];
+
+  for (const anchor of anchors) {
+    const match = findNextUnusedMatch(previewText, anchor.searchText, usedRanges, preferredOffset);
+    if (!match) continue;
+    matches.push({ commentId: anchor.commentId, start: match.start });
+    usedRanges.push(match);
+    preferredOffset = match.end;
+  }
+
+  matches.sort((a, b) => b.start - a.start);
+  for (const match of matches) {
+    insertPreviewMarkerAtOffset(container, match.start, match.commentId);
+  }
+}
+
+function renderMarkdownWithCommentAnchors(text, commentAnchors) {
+  const previewDom = new JSDOM(`<div id="preview">${renderMarkdownToHtml(text || '')}</div>`);
+  const preview = previewDom.window.document.getElementById('preview');
+  injectCommentAnchors(preview, commentAnchors);
+  return preview.innerHTML;
+}
+
+function computeCommentTargetY(comment, index, fallbackStep = 28) {
+  if (typeof comment.anchorYRaw === 'number' && typeof comment.anchorYPreview === 'number') {
+    return (comment.anchorYRaw + comment.anchorYPreview) / 2;
+  }
+  if (typeof comment.anchorYRaw === 'number') return comment.anchorYRaw;
+  if (typeof comment.anchorYPreview === 'number') return comment.anchorYPreview;
+  return index * fallbackStep;
+}
+
+function layoutCommentCards(comments, boundsHeight, gap = 12) {
+  if (comments.length === 0) return [];
+
+  const laidOut = comments
+    .map((comment, index) => ({
+      ...comment,
+      targetY: typeof comment.targetY === 'number' ? comment.targetY : computeCommentTargetY(comment, index),
+      height: comment.height || 0
+    }))
+    .sort((a, b) => a.targetY - b.targetY || a.id - b.id);
+
+  let previousBottom = 0;
+  for (const comment of laidOut) {
+    const minTop = previousBottom === 0 ? 0 : previousBottom + gap;
+    comment.top = Math.max(comment.targetY, minTop);
+    previousBottom = comment.top + comment.height;
+  }
+
+  if (laidOut.length > 0) {
+    let maxTop = Math.max(0, boundsHeight - laidOut[laidOut.length - 1].height);
+    laidOut[laidOut.length - 1].top = Math.min(laidOut[laidOut.length - 1].top, maxTop);
+
+    for (let i = laidOut.length - 2; i >= 0; i--) {
+      maxTop = Math.max(0, laidOut[i + 1].top - gap - laidOut[i].height);
+      laidOut[i].top = Math.min(laidOut[i].top, maxTop);
+    }
+  }
+
+  return laidOut.sort((a, b) => a.id - b.id);
 }
 
 // === Test Runner ===
@@ -363,6 +566,155 @@ test('comment span inside addition alongside deletion', () => {
   const editor = document.getElementById('editor');
   setEditorHTML(editor, '<span class="deletion" contenteditable="false">removed</span><span class="addition"><span data-comment-id="2">added</span></span> end');
   assertEqual(getPlainText(editor), 'added end');
+});
+
+console.log('\n=== Runtime Mode Tests ===\n');
+
+test('localhost can send feedback to Claude', () => {
+  assertTrue(canSendToClaude('localhost'));
+  assertTrue(canSendToClaude('127.0.0.1'));
+  assertTrue(canSendToClaude('[::1]'));
+});
+
+test('public domains cannot send feedback to Claude', () => {
+  assertFalse(canSendToClaude('hmm.saddlepeaks.com'));
+  assertFalse(canSendToClaude('hmm.pages.dev'));
+});
+
+console.log('\n=== Web Preload Tests ===\n');
+
+test('fragment preload returns preloaded text', () => {
+  assertEqual(
+    getPreloadedTextFromFragment('#text=Hello%20from%20the%20web'),
+    'Hello from the web'
+  );
+});
+
+test('query preload is ignored for hosted mode', () => {
+  assertEqual(getPreloadedTextFromFragment('?text=ignored'), null);
+});
+
+test('missing fragment preload returns null', () => {
+  assertEqual(getPreloadedTextFromFragment('#file=.hmm_preload.txt'), null);
+});
+
+test('scrubPreloadHash removes only preload fragment state', () => {
+  assertEqual(
+    scrubPreloadHashFromUrl('https://hmm.saddlepeaks.com/#text=secret'),
+    'https://hmm.saddlepeaks.com/'
+  );
+});
+
+test('scrubPreloadHash preserves non-preload fragments', () => {
+  assertEqual(
+    scrubPreloadHashFromUrl('https://hmm.saddlepeaks.com/#settings'),
+    'https://hmm.saddlepeaks.com/#settings'
+  );
+});
+
+console.log('\n=== Markdown Preview Tests ===\n');
+
+test('markdown preview renders headings and emphasis', () => {
+  const html = renderMarkdownToHtml('# Title\n\nThis is **bold**.');
+  assertTrue(html.includes('<h1>Title</h1>'), 'Should render heading');
+  assertTrue(html.includes('<strong>bold</strong>'), 'Should render emphasis');
+});
+
+test('markdown preview escapes raw html', () => {
+  const html = renderMarkdownToHtml('<script>alert(1)</script>');
+  assertFalse(html.includes('<script>'), 'Should not render raw script tags');
+  assertTrue(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), 'Should escape raw html');
+});
+
+test('markdown preview inserts comment anchor markers at offsets', () => {
+  const html = renderMarkdownWithCommentAnchors('Alpha beta gamma', [
+    { commentId: 1, selectedText: 'Alpha' },
+    { commentId: 2, selectedText: 'beta' }
+  ]);
+  assertTrue(html.includes('data-comment-anchor-id="1"'), 'Should include first marker');
+  assertTrue(html.includes('data-comment-anchor-id="2"'), 'Should include second marker');
+  assertTrue(html.indexOf('data-comment-anchor-id="1"') < html.indexOf('Alpha'), 'First marker should precede first word');
+  assertTrue(html.indexOf('data-comment-anchor-id="2"') < html.indexOf('beta'), 'Second marker should precede second word');
+});
+
+test('preview anchors follow rendered markdown text instead of raw markdown syntax', () => {
+  const html = renderMarkdownWithCommentAnchors('# Heading\n\n- item one\n> quote', [
+    { commentId: 1, selectedText: 'Heading' },
+    { commentId: 2, selectedText: 'item one' },
+    { commentId: 3, selectedText: 'quote' }
+  ]);
+  assertTrue(html.indexOf('data-comment-anchor-id="1"') < html.indexOf('Heading'), 'Heading marker should precede rendered heading text');
+  assertTrue(html.indexOf('data-comment-anchor-id="2"') < html.indexOf('item one'), 'List marker should precede rendered list text');
+  assertTrue(html.indexOf('data-comment-anchor-id="3"') < html.indexOf('>quote<'), 'Blockquote marker should precede rendered quote text');
+});
+
+test('preview anchors match repeated rendered text deterministically in comment order', () => {
+  const html = renderMarkdownWithCommentAnchors('**repeat** and repeat', [
+    { commentId: 1, selectedText: 'repeat' },
+    { commentId: 2, selectedText: 'repeat' }
+  ]);
+  const firstMarker = html.indexOf('data-comment-anchor-id="1"');
+  const secondMarker = html.indexOf('data-comment-anchor-id="2"');
+  const firstRepeat = html.indexOf('repeat');
+  const secondRepeat = html.indexOf('repeat', firstRepeat + 1);
+
+  assertTrue(firstMarker < firstRepeat, 'First marker should bind to first rendered match');
+  assertTrue(secondMarker < secondRepeat, 'Second marker should bind to second rendered match');
+  assertTrue(firstMarker < secondMarker, 'Repeated matches should follow comment order');
+});
+
+test('preview anchoring skips unmatched selections without breaking other anchors', () => {
+  const html = renderMarkdownWithCommentAnchors('Visible text only', [
+    { commentId: 1, selectedText: 'missing' },
+    { commentId: 2, selectedText: 'Visible' }
+  ]);
+  assertFalse(html.includes('data-comment-anchor-id="1"'), 'Unmatched selection should not create a marker');
+  assertTrue(html.includes('data-comment-anchor-id="2"'), 'Matched selection should still create a marker');
+});
+
+console.log('\n=== Comment Layout Helper Tests ===\n');
+
+test('target Y uses midpoint when both raw and preview anchors exist', () => {
+  assertEqual(computeCommentTargetY({ anchorYRaw: 100, anchorYPreview: 140 }, 0), 120);
+});
+
+test('target Y falls back to raw, then preview, then list order', () => {
+  assertEqual(computeCommentTargetY({ anchorYRaw: 80 }, 3), 80);
+  assertEqual(computeCommentTargetY({ anchorYPreview: 90 }, 3), 90);
+  assertEqual(computeCommentTargetY({}, 3), 84);
+});
+
+test('layout spaces overlapping comments downward', () => {
+  const result = layoutCommentCards([
+    { id: 1, targetY: 40, height: 50 },
+    { id: 2, targetY: 50, height: 40 }
+  ], 200, 12);
+  assertEqual(result[0].top, 40);
+  assertEqual(result[1].top, 102);
+});
+
+test('layout clamps comments within available height', () => {
+  const result = layoutCommentCards([
+    { id: 1, targetY: 120, height: 40 },
+    { id: 2, targetY: 160, height: 40 }
+  ], 180, 12);
+  assertEqual(result[0].top, 88);
+  assertEqual(result[1].top, 140);
+});
+
+test('layout preserves ordering for nearby target positions', () => {
+  const result = layoutCommentCards([
+    { id: 1, targetY: 80, height: 20 },
+    { id: 2, targetY: 82, height: 20 },
+    { id: 3, targetY: 84, height: 20 }
+  ], 300, 8);
+  assertTrue(result[0].top < result[1].top, 'First comment should stay above second');
+  assertTrue(result[1].top < result[2].top, 'Second comment should stay above third');
+});
+
+test('app shell includes separate markdown preview pane', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  assertTrue(html.includes('id="markdownPreview"'), 'Expected markdown preview pane in index.html');
 });
 
 console.log('\n=== Round-Trip / Re-render Tests ===\n');

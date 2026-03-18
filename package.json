@@ -1,9 +1,14 @@
 {
   "scripts": {
+    "build": "rm -rf dist && mkdir -p dist && cp index.html dist/index.html",
+    "deploy": "npm run build && npx wrangler pages deploy dist --project-name hmm --commit-dirty=true",
+    "preview": "npm run build && npx wrangler pages dev dist",
     "test": "node test-track-changes.js"
   },
   "devDependencies": {
     "diff": "^8.0.3",
-    "jsdom": "^27.0.1"
+    "jsdom": "^27.0.1",
+    "markdown-it": "^14.1.1",
+    "wrangler": "^4.75.0"
   }
 }

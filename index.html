@@ -211,11 +211,14 @@
 
     body.light-mode .input-mode textarea,
     body.light-mode .content-editor,
+    body.light-mode .markdown-preview,
     body.light-mode .diff-view {
       background: #fff;
       border: 1px solid #ddd;
       color: #222;
     }
+
+    body.light-mode .pane-label { color: #777; }
 
     body.light-mode .sidebar-input,
     body.light-mode .comment-card,
@@ -231,6 +234,16 @@
 
     body.light-mode .comment-card .quoted { background: #f0f0f0; color: #666; }
     body.light-mode .comment-card .comment-text { color: #222; }
+    body.light-mode .markdown-preview h1,
+    body.light-mode .markdown-preview h2,
+    body.light-mode .markdown-preview h3,
+    body.light-mode .markdown-preview h4,
+    body.light-mode .markdown-preview h5,
+    body.light-mode .markdown-preview h6 { color: #222; }
+    body.light-mode .markdown-preview code { background: rgba(0,0,0,0.06); }
+    body.light-mode .markdown-preview pre { background: #f3f3f3; }
+    body.light-mode .markdown-preview blockquote { color: #555; }
+    body.light-mode .markdown-preview a { color: #a15c00; }
 
     body.light-mode .show-changes-btn { background: #e0e0e0; border-color: #ccc; color: #444; }
     body.light-mode .show-changes-btn:hover { background: #d0d0d0; color: #222; }
@@ -302,8 +315,27 @@
     /* Desktop: side-by-side layout */
     .editor-container {
       display: grid;
-      grid-template-columns: 1fr 350px;
+      grid-template-columns: minmax(0, 1fr) 350px;
       gap: 20px;
+    }
+
+    .editor-panes {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .pane {
+      min-width: 0;
+    }
+
+    .pane-label {
+      font-size: 12px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
     }
     
     .content-editor {
@@ -317,6 +349,73 @@
       font-size: 14px;
       -webkit-user-select: text;
       user-select: text;
+    }
+
+    .markdown-preview {
+      background: #1a1a1a;
+      border-radius: 8px;
+      padding: 20px;
+      min-height: 500px;
+      line-height: 1.7;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    .markdown-preview > :first-child { margin-top: 0; }
+    .markdown-preview > :last-child { margin-bottom: 0; }
+
+    .markdown-preview h1,
+    .markdown-preview h2,
+    .markdown-preview h3,
+    .markdown-preview h4,
+    .markdown-preview h5,
+    .markdown-preview h6 {
+      line-height: 1.25;
+      margin: 0 0 12px;
+      color: #f4f4f4;
+    }
+
+    .markdown-preview p,
+    .markdown-preview ul,
+    .markdown-preview ol,
+    .markdown-preview blockquote,
+    .markdown-preview pre {
+      margin: 0 0 16px;
+    }
+
+    .markdown-preview ul,
+    .markdown-preview ol {
+      padding-left: 24px;
+    }
+
+    .markdown-preview code {
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 0.9em;
+      background: rgba(255,255,255,0.08);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .markdown-preview pre {
+      background: #111;
+      padding: 14px 16px;
+      border-radius: 8px;
+      overflow: auto;
+    }
+
+    .markdown-preview pre code {
+      background: transparent;
+      padding: 0;
+    }
+
+    .markdown-preview blockquote {
+      border-left: 3px solid #fc0;
+      padding-left: 12px;
+      color: #bbb;
+    }
+
+    .markdown-preview a {
+      color: #fc0;
     }
     
     .content-editor:focus { outline: none; }
@@ -336,6 +435,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      align-self: start;
     }
     
     .sidebar h3 {
@@ -346,6 +446,9 @@
     }
     
     .comment-card {
+      position: absolute;
+      left: 0;
+      right: 0;
       background: #1a1a1a;
       border-radius: 8px;
       padding: 12px;
@@ -381,6 +484,23 @@
     .comment-card .comment-actions button:hover {
       border-color: #fc0;
       color: #fc0;
+    }
+
+    #commentsList {
+      position: relative;
+      min-height: 120px;
+    }
+
+    #commentsList .empty-state {
+      position: static;
+      padding: 40px 12px;
+    }
+
+    .comment-anchor-marker {
+      display: inline-block;
+      width: 0;
+      height: 0;
+      pointer-events: none;
     }
 
     /* Editor wrapper */
@@ -531,10 +651,24 @@
       .container.editor-active .header-comments-btn { display: block; }
       
       .editor-container { display: block; }
+
+      .editor-panes {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+
+      .comment-card {
+        position: static;
+      }
       
       .content-editor {
         min-height: 300px;
         font-size: 16px;
+      }
+
+      .markdown-preview {
+        min-height: 220px;
       }
       
       .input-mode textarea { height: 60vh; }
@@ -766,8 +900,17 @@
     
     <div class="editor-mode" id="editorMode">
       <div class="editor-container">
-        <div class="editor-wrapper">
-          <div class="content-editor" id="contentEditor" contenteditable="true"></div>
+        <div class="editor-panes">
+          <div class="pane">
+            <div class="pane-label">Raw Text</div>
+            <div class="editor-wrapper">
+              <div class="content-editor" id="contentEditor" contenteditable="true"></div>
+            </div>
+          </div>
+          <div class="pane">
+            <div class="pane-label">Markdown Preview</div>
+            <div class="markdown-preview" id="markdownPreview"></div>
+          </div>
         </div>
         <div class="sidebar desktop-only">
           <div class="sidebar-input" id="sidebarInput">
@@ -823,12 +966,14 @@
       <div class="modal-actions">
         <button class="btn btn-secondary" id="closeModal">Close</button>
         <button class="btn btn-primary" id="copyExport">Copy to Clipboard</button>
+        <button class="btn btn-primary" id="downloadExport" style="display:none;background:#2e7d32;color:#fff;">Download Markdown</button>
         <button class="btn btn-primary" id="sendToClaude" style="background:#5b9cf5;color:#fff;">Send to Claude</button>
       </div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/diff@8.0.3/dist/diff.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js"></script>
   <script>
     // State
     let originalText = '';
@@ -843,6 +988,7 @@
     const editorMode = document.getElementById('editorMode');
     const inputText = document.getElementById('inputText');
     const contentEditor = document.getElementById('contentEditor');
+    const markdownPreview = document.getElementById('markdownPreview');
     const commentsList = document.getElementById('commentsList');
     const modalOverlay = document.getElementById('modalOverlay');
     const exportOutput = document.getElementById('exportOutput');
@@ -850,6 +996,8 @@
     const resetBtn = document.getElementById('resetBtn');
     const exportBtn = document.getElementById('exportBtn');
     const appTitle = document.getElementById('appTitle');
+    const downloadExportBtn = document.getElementById('downloadExport');
+    const sendToClaudeBtn = document.getElementById('sendToClaude');
 
     // Desktop elements
     const selectionTooltip = document.getElementById('selectionTooltip');
@@ -869,6 +1017,253 @@
     const addCommentBtn = document.getElementById('addCommentBtn');
     
     const isMobile = () => window.innerWidth <= 768;
+    const markdownRenderer = window.markdownit({
+      html: false,
+      linkify: true,
+      breaks: true
+    });
+
+    const COMMENT_CARD_GAP = 12;
+    const COMMENT_FALLBACK_STEP = 28;
+    let pendingCommentsLayoutFrame = null;
+
+    function getRenderedCommentText(text) {
+      if (typeof text !== 'string') return '';
+
+      const rendered = markdownRenderer.render(text);
+      const temp = document.createElement('div');
+      temp.innerHTML = rendered;
+      const previewText = temp.textContent.replace(/\s+/g, ' ').trim();
+
+      return previewText || text.replace(/\s+/g, ' ').trim();
+    }
+
+    function createPreviewTextSegments(container) {
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+      const segments = [];
+      let textNode = walker.nextNode();
+      let currentOffset = 0;
+
+      while (textNode) {
+        const text = textNode.textContent;
+        const startOffset = currentOffset;
+        const endOffset = startOffset + text.length;
+        segments.push({ node: textNode, text, startOffset, endOffset });
+        currentOffset = endOffset;
+        textNode = walker.nextNode();
+      }
+
+      return segments;
+    }
+
+    function findNextUnusedMatch(sourceText, searchText, usedRanges, preferredOffset) {
+      if (!searchText) return null;
+
+      const normalizedPreferredOffset = Math.max(0, Math.min(preferredOffset || 0, sourceText.length));
+      const candidates = [];
+      let index = sourceText.indexOf(searchText, 0);
+
+      while (index !== -1) {
+        const end = index + searchText.length;
+        const overlaps = usedRanges.some(range => index < range.end && end > range.start);
+        if (!overlaps) {
+          candidates.push({ start: index, end });
+        }
+        index = sourceText.indexOf(searchText, index + 1);
+      }
+
+      if (candidates.length === 0) return null;
+
+      const nextCandidate = candidates.find(candidate => candidate.start >= normalizedPreferredOffset);
+      return nextCandidate || candidates[0];
+    }
+
+    function insertPreviewMarkerAtOffset(container, offset, commentId) {
+      const segments = createPreviewTextSegments(container);
+      for (const segment of segments) {
+        if (offset < segment.startOffset || offset > segment.endOffset) continue;
+
+        const localOffset = offset - segment.startOffset;
+        const marker = document.createElement('span');
+        marker.className = 'comment-anchor-marker';
+        marker.setAttribute('data-comment-anchor-id', commentId);
+
+        if (localOffset === 0) {
+          segment.node.parentNode.insertBefore(marker, segment.node);
+          return true;
+        }
+
+        if (localOffset === segment.text.length) {
+          segment.node.parentNode.insertBefore(marker, segment.node.nextSibling);
+          return true;
+        }
+
+        const trailingNode = segment.node.splitText(localOffset);
+        trailingNode.parentNode.insertBefore(marker, trailingNode);
+        return true;
+      }
+
+      if (offset === 0 && container.firstChild) {
+        const marker = document.createElement('span');
+        marker.className = 'comment-anchor-marker';
+        marker.setAttribute('data-comment-anchor-id', commentId);
+        container.insertBefore(marker, container.firstChild);
+        return true;
+      }
+
+      return false;
+    }
+
+    function injectCommentAnchors(container, commentAnchors) {
+      if (!commentAnchors || commentAnchors.length === 0) return;
+
+      const anchors = [...commentAnchors]
+        .filter(anchor => anchor && anchor.commentId)
+        .map((anchor, index) => ({
+          commentId: anchor.commentId,
+          index,
+          searchText: getRenderedCommentText(anchor.selectedText || anchor.text || '')
+        }))
+        .filter(anchor => anchor.searchText)
+        .sort((a, b) => a.index - b.index || String(a.commentId).localeCompare(String(b.commentId)));
+
+      if (anchors.length === 0) return;
+
+      const segments = createPreviewTextSegments(container);
+      const previewText = segments.map(segment => segment.text).join('');
+      const usedRanges = [];
+      let preferredOffset = 0;
+      const matches = [];
+
+      for (const anchor of anchors) {
+        const match = findNextUnusedMatch(previewText, anchor.searchText, usedRanges, preferredOffset);
+        if (!match) continue;
+        matches.push({ commentId: anchor.commentId, start: match.start });
+        usedRanges.push(match);
+        preferredOffset = match.end;
+      }
+
+      matches.sort((a, b) => b.start - a.start);
+      for (const match of matches) {
+        insertPreviewMarkerAtOffset(container, match.start, match.commentId);
+      }
+    }
+
+    function renderMarkdownPreview(text, commentAnchors = saveCommentSpans()) {
+      markdownPreview.innerHTML = markdownRenderer.render(text || '');
+      injectCommentAnchors(markdownPreview, commentAnchors);
+      scheduleDesktopCommentLayout();
+    }
+
+    function computeCommentTargetY(comment, index) {
+      if (typeof comment.anchorYRaw === 'number' && typeof comment.anchorYPreview === 'number') {
+        return (comment.anchorYRaw + comment.anchorYPreview) / 2;
+      }
+      if (typeof comment.anchorYRaw === 'number') return comment.anchorYRaw;
+      if (typeof comment.anchorYPreview === 'number') return comment.anchorYPreview;
+      return index * COMMENT_FALLBACK_STEP;
+    }
+
+    function layoutCommentCards(commentMetrics, boundsHeight, gap = COMMENT_CARD_GAP) {
+      if (commentMetrics.length === 0) return [];
+
+      const laidOut = commentMetrics
+        .map((comment, index) => ({
+          ...comment,
+          targetY: typeof comment.targetY === 'number' ? comment.targetY : computeCommentTargetY(comment, index),
+          height: comment.height || 0
+        }))
+        .sort((a, b) => a.targetY - b.targetY || a.id - b.id);
+
+      let previousBottom = 0;
+      for (const comment of laidOut) {
+        const minTop = previousBottom === 0 ? 0 : previousBottom + gap;
+        comment.top = Math.max(comment.targetY, minTop);
+        previousBottom = comment.top + comment.height;
+      }
+
+      if (laidOut.length > 0) {
+        let maxTop = Math.max(0, boundsHeight - laidOut[laidOut.length - 1].height);
+        laidOut[laidOut.length - 1].top = Math.min(laidOut[laidOut.length - 1].top, maxTop);
+
+        for (let i = laidOut.length - 2; i >= 0; i--) {
+          maxTop = Math.max(0, laidOut[i + 1].top - gap - laidOut[i].height);
+          laidOut[i].top = Math.min(laidOut[i].top, maxTop);
+        }
+      }
+
+      return laidOut.sort((a, b) => a.id - b.id);
+    }
+
+    function getAnchorY(rect, containerRect) {
+      if (!rect || rect.height === 0 && rect.top === 0 && rect.bottom === 0) return null;
+      return rect.top - containerRect.top;
+    }
+
+    function positionDesktopComments() {
+      if (isMobile()) return;
+      if (comments.length === 0) {
+        commentsList.style.height = '';
+        return;
+      }
+
+      const cards = Array.from(commentsList.querySelectorAll('.comment-card'));
+      if (cards.length === 0) return;
+
+      const rawPaneRect = contentEditor.getBoundingClientRect();
+      const previewPaneRect = markdownPreview.getBoundingClientRect();
+      const layerHeight = Math.max(contentEditor.offsetHeight, markdownPreview.offsetHeight, 120);
+      commentsList.style.height = layerHeight + 'px';
+
+      const commentMetrics = comments.map((comment, index) => {
+        const card = commentsList.querySelector(`.comment-card[data-id="${comment.id}"]`);
+        const rawAnchor = contentEditor.querySelector(`[data-comment-id="${comment.id}"]`);
+        const previewAnchor = markdownPreview.querySelector(`[data-comment-anchor-id="${comment.id}"]`);
+
+        comment.anchorYRaw = rawAnchor ? getAnchorY(rawAnchor.getBoundingClientRect(), rawPaneRect) : null;
+        comment.anchorYPreview = previewAnchor ? getAnchorY(previewAnchor.getBoundingClientRect(), previewPaneRect) : null;
+        comment.height = card ? card.offsetHeight : 0;
+        comment.targetY = computeCommentTargetY(comment, index);
+
+        return {
+          id: comment.id,
+          anchorYRaw: comment.anchorYRaw,
+          anchorYPreview: comment.anchorYPreview,
+          targetY: comment.targetY,
+          height: comment.height
+        };
+      });
+
+      const laidOut = layoutCommentCards(commentMetrics, layerHeight);
+      for (const metric of laidOut) {
+        const card = commentsList.querySelector(`.comment-card[data-id="${metric.id}"]`);
+        if (card) {
+          card.style.top = metric.top + 'px';
+        }
+      }
+    }
+
+    function scheduleDesktopCommentLayout() {
+      if (isMobile()) return;
+      if (pendingCommentsLayoutFrame) {
+        cancelAnimationFrame(pendingCommentsLayoutFrame);
+      }
+      pendingCommentsLayoutFrame = requestAnimationFrame(() => {
+        pendingCommentsLayoutFrame = null;
+        positionDesktopComments();
+      });
+    }
+
+    function canSendToClaude(hostname = window.location.hostname) {
+      return hostname === '' || hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+    }
+
+    const sendToClaudeAvailable = canSendToClaude(window.location.hostname);
+
+    if (!sendToClaudeAvailable) {
+      sendToClaudeBtn.style.display = 'none';
+      downloadExportBtn.style.display = 'inline-block';
+    }
     
     // === Keyboard avoidance for Add Comment button ===
     if (window.visualViewport) {
@@ -906,6 +1301,7 @@
       originalText = text;
       originalLines = text.split('\n');
       contentEditor.textContent = text;
+      renderMarkdownPreview(text);
       
       inputMode.classList.add('hidden');
       editorMode.classList.add('active');
@@ -926,6 +1322,7 @@
         commentIdCounter = 0;
         inputText.value = '';
         contentEditor.innerHTML = '';
+        renderMarkdownPreview('');
         renderComments();
         
         inputMode.classList.remove('hidden');
@@ -1055,6 +1452,7 @@
         comment: commentText
       });
 
+      renderMarkdownPreview(getPlainText());
       renderComments();
       closeDesktopInput();
     }
@@ -1204,6 +1602,7 @@
       addCommentBtn.classList.remove('active');
       addCommentBtn.style.bottom = '20px';
       updateSendBtn();
+      renderMarkdownPreview(getPlainText());
       renderComments();
     }
     
@@ -1212,6 +1611,7 @@
       // Desktop
       if (comments.length === 0) {
         commentsList.innerHTML = '<div class="empty-state">Select text to add a comment</div>';
+        commentsList.style.height = '';
       } else {
         commentsList.innerHTML = comments.map(c => `
           <div class="comment-card" data-id="${c.id}">
@@ -1222,6 +1622,7 @@
             </div>
           </div>
         `).join('');
+        scheduleDesktopCommentLayout();
       }
       
       // Mobile
@@ -1254,6 +1655,7 @@
         span.parentNode.replaceChild(text, span);
       }
 
+      renderMarkdownPreview(getPlainText());
       renderComments();
     };
 
@@ -1286,12 +1688,15 @@
     showChangesToggle.addEventListener('change', () => {
       showChangesEnabled = showChangesToggle.checked;
       const currentText = getPlainText();
+      const commentData = saveCommentSpans();
       if (showChangesEnabled && hasEdits) {
         renderDiff(currentText);
       } else {
         // Remove track changes markup, keep plain text
         contentEditor.textContent = currentText;
+        restoreCommentSpans(commentData);
       }
+      renderMarkdownPreview(currentText, saveCommentSpans());
     });
 
     // Appearance settings
@@ -1305,6 +1710,7 @@
         darkModeToggle.disabled = false;
         document.body.classList.toggle('light-mode', !darkModeToggle.checked);
       }
+      scheduleDesktopCommentLayout();
     }
 
     darkModeToggle.addEventListener('change', () => {
@@ -1319,6 +1725,8 @@
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       if (useSystemPref) applyTheme();
     });
+
+    window.addEventListener('resize', scheduleDesktopCommentLayout);
 
     // === Inline Track Changes ===
     let hasEdits = false;
@@ -1488,7 +1896,8 @@
       const saved = [];
       for (const span of spans) {
         const commentId = span.getAttribute('data-comment-id');
-        const text = span.textContent;
+        const comment = comments.find(item => String(item.id) === String(commentId));
+        const text = comment && comment.selectedText ? comment.selectedText : span.textContent;
         let startOffset = 0;
         function walk(node) {
           if (node === span) return true;
@@ -1571,6 +1980,7 @@
           renderDiff(currentText);
         }
         // If hasEdits && !showChangesEnabled, leave as-is (user's plain edits)
+        renderMarkdownPreview(currentText, saveCommentSpans());
       }, 300);
     });
 
@@ -1739,6 +2149,21 @@
         document.getElementById('copyExport').textContent = 'Copy to Clipboard';
       }, 2000);
     });
+
+    downloadExportBtn.addEventListener('click', () => {
+      const markdown = exportOutput.textContent;
+      if (!markdown) return;
+
+      const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'hmm-feedback.md';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    });
     
     document.getElementById('closeModal').addEventListener('click', () => {
       modalOverlay.classList.remove('active');
@@ -1763,8 +2188,6 @@
     });
 
     // === Send to Claude ===
-    const sendToClaudeBtn = document.getElementById('sendToClaude');
-
     sendToClaudeBtn.addEventListener('click', async () => {
       const markdown = exportOutput.textContent;
       if (!markdown) return;
@@ -1802,10 +2225,30 @@
       }
     });
 
-    // Auto-load from file param (used by /hmm command)
-    const urlParams = new URLSearchParams(window.location.search);
-    const preloadFile = urlParams.get('file');
-    if (preloadFile) {
+    // Auto-load from query params.
+    function getPreloadedTextFromFragment(hash = window.location.hash) {
+      if (!hash || !hash.startsWith('#')) return null;
+      const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
+      const params = new URLSearchParams(fragment);
+      const text = params.get('text');
+      return text && text.trim() ? text : null;
+    }
+
+    function scrubPreloadHashFromLocation() {
+      const currentHash = window.location.hash || '';
+      if (!getPreloadedTextFromFragment(currentHash)) return;
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+
+    const preloadText = getPreloadedTextFromFragment(window.location.hash);
+    if (preloadText) {
+      inputText.value = preloadText;
+      startBtn.click();
+      scrubPreloadHashFromLocation();
+    } else {
+      const urlParams = new URLSearchParams(window.location.search);
+      const preloadFile = urlParams.get('file');
+      if (preloadFile) {
       fetch(preloadFile)
         .then(r => { if (r.ok) return r.text(); throw new Error('no preload'); })
         .then(text => {
@@ -1815,6 +2258,7 @@
           }
         })
         .catch(() => {});
+      }
     }
   </script>
 </body>
