@@ -144,6 +144,11 @@
       font-size: 14px;
     }
 
+    .settings-value {
+      color: #888;
+      font-variant-numeric: tabular-nums;
+    }
+
     .toggle input:disabled + .toggle-slider {
       opacity: 0.5;
       cursor: not-allowed;
@@ -230,6 +235,7 @@
 
     body.light-mode .settings-header { color: #222; }
     body.light-mode .settings-option { color: #444; }
+    body.light-mode .settings-value { color: #777; }
     body.light-mode .toggle-slider { background: #ccc; }
     body.light-mode .toggle-slider:before { background: #888; }
 
@@ -328,14 +334,44 @@
     }
 
     .editor-panes {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 20px;
       min-width: 0;
     }
 
     .pane {
       min-width: 0;
+    }
+
+    .pane-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .pane-tab {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #a8a8a8;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .pane-tab:hover {
+      color: #f4f4f4;
+    }
+
+    .pane-tab.active {
+      background: #fc0;
+      color: #111;
     }
 
     .pane-label {
@@ -344,6 +380,14 @@
       text-transform: uppercase;
       letter-spacing: 1px;
       margin-bottom: 8px;
+    }
+
+    .pane-panel {
+      display: none;
+    }
+
+    .pane-panel.active {
+      display: block;
     }
     
     .content-editor {
@@ -441,6 +485,17 @@
     .content-editor [data-comment-id]:hover {
       background: rgba(255, 200, 0, 0.4);
     }
+
+    .markdown-preview [data-comment-id] {
+      background: rgba(255, 200, 0, 0.22);
+      border-bottom: 2px solid #fc0;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+
+    .markdown-preview [data-comment-id]:hover {
+      background: rgba(255, 200, 0, 0.36);
+    }
     
     /* Desktop sidebar */
     .sidebar {
@@ -448,6 +503,8 @@
       flex-direction: column;
       gap: 12px;
       align-self: start;
+      position: sticky;
+      top: 16px;
     }
     
     .sidebar h3 {
@@ -508,13 +565,6 @@
       padding: 40px 12px;
     }
 
-    .comment-anchor-marker {
-      display: inline-block;
-      width: 0;
-      height: 0;
-      pointer-events: none;
-    }
-
     /* Editor wrapper */
     .editor-wrapper {
       position: relative;
@@ -573,10 +623,13 @@
     /* Sidebar comment input */
     .sidebar-input {
       display: none;
+      position: fixed;
+      z-index: 2;
       background: #252525;
       border-radius: 8px;
       padding: 12px;
       margin-bottom: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
     }
 
     .sidebar-input.active { display: block; }
@@ -604,6 +657,10 @@
       font-size: 14px;
       resize: none;
       margin-bottom: 8px;
+    }
+
+    .sidebar-input.editing {
+      border-left: 3px solid #fc0;
     }
 
     .sidebar-input textarea:focus { outline: none; border-color: #fc0; }
@@ -664,10 +721,15 @@
       
       .editor-container { display: block; }
 
-      .editor-panes {
-        grid-template-columns: 1fr;
-        gap: 16px;
-        margin-bottom: 20px;
+      .editor-panes { margin-bottom: 20px; }
+
+      .pane-tabs {
+        display: flex;
+        width: 100%;
+      }
+
+      .pane-tab {
+        flex: 1 1 0;
       }
 
       .comment-card {
@@ -904,6 +966,11 @@
           <span class="toggle-slider"></span>
         </label>
       </div>
+      <div class="settings-section">About</div>
+      <div class="settings-option">
+        <span>Version</span>
+        <span class="settings-value" id="versionValue">unknown</span>
+      </div>
     </div>
     
     <div class="input-mode" id="inputMode">
@@ -914,14 +981,20 @@
       <div class="editor-container">
         <div class="editor-panes">
           <div class="pane">
-            <div class="pane-label">Raw Text</div>
-            <div class="editor-wrapper">
-              <div class="content-editor" id="contentEditor" contenteditable="true"></div>
+            <div class="pane-tabs" role="tablist" aria-label="Editor view">
+              <button class="pane-tab active" id="rawTab" type="button" role="tab" aria-selected="true" aria-controls="rawPanel">Raw Text</button>
+              <button class="pane-tab" id="markdownTab" type="button" role="tab" aria-selected="false" aria-controls="markdownPanel">Markdown Preview</button>
             </div>
-          </div>
-          <div class="pane">
-            <div class="pane-label">Markdown Preview</div>
-            <div class="markdown-preview markdown-body" id="markdownPreview"></div>
+            <div class="pane-panel active" id="rawPanel" role="tabpanel" aria-labelledby="rawTab">
+              <div class="pane-label">Raw Text</div>
+              <div class="editor-wrapper">
+                <div class="content-editor" id="contentEditor" contenteditable="true"></div>
+              </div>
+            </div>
+            <div class="pane-panel" id="markdownPanel" role="tabpanel" aria-labelledby="markdownTab">
+              <div class="pane-label">Markdown Preview</div>
+              <div class="markdown-preview markdown-body" id="markdownPreview"></div>
+            </div>
           </div>
         </div>
         <div class="sidebar desktop-only">
@@ -1001,6 +1074,10 @@
     const inputText = document.getElementById('inputText');
     const contentEditor = document.getElementById('contentEditor');
     const markdownPreview = document.getElementById('markdownPreview');
+    const rawTab = document.getElementById('rawTab');
+    const markdownTab = document.getElementById('markdownTab');
+    const rawPanel = document.getElementById('rawPanel');
+    const markdownPanel = document.getElementById('markdownPanel');
     const commentsList = document.getElementById('commentsList');
     const modalOverlay = document.getElementById('modalOverlay');
     const exportOutput = document.getElementById('exportOutput');
@@ -1010,12 +1087,14 @@
     const appTitle = document.getElementById('appTitle');
     const downloadExportBtn = document.getElementById('downloadExport');
     const sendToClaudeBtn = document.getElementById('sendToClaude');
+    const versionValue = document.getElementById('versionValue');
 
     // Desktop elements
     const selectionTooltip = document.getElementById('selectionTooltip');
     const sidebarInput = document.getElementById('sidebarInput');
     const sidebarPreview = document.getElementById('sidebarPreview');
     const sidebarCommentInput = document.getElementById('sidebarCommentInput');
+    const sidebar = document.querySelector('.sidebar');
     
     // Mobile elements
     const bottomSheet = document.getElementById('bottomSheet');
@@ -1038,6 +1117,21 @@
     const COMMENT_CARD_GAP = 12;
     const COMMENT_FALLBACK_STEP = 28;
     let pendingCommentsLayoutFrame = null;
+    let activePane = 'raw';
+    let editingCommentId = null;
+
+    async function loadVersion() {
+      try {
+        const response = await fetch('./version.json', { cache: 'no-store' });
+        if (!response.ok) return;
+        const manifest = await response.json();
+        if (manifest && typeof manifest.version === 'string' && manifest.version.trim()) {
+          versionValue.textContent = manifest.version.trim();
+        }
+      } catch {
+        // Ignore missing version metadata in ad-hoc environments.
+      }
+    }
 
     function getRenderedCommentText(text) {
       if (typeof text !== 'string') return '';
@@ -1090,43 +1184,40 @@
       return nextCandidate || candidates[0];
     }
 
-    function insertPreviewMarkerAtOffset(container, offset, commentId) {
+    function wrapPreviewTextRange(container, startOffset, endOffset, commentId) {
       const segments = createPreviewTextSegments(container);
-      for (const segment of segments) {
-        if (offset < segment.startOffset || offset > segment.endOffset) continue;
+      const wrappedNodes = [];
 
-        const localOffset = offset - segment.startOffset;
-        const marker = document.createElement('span');
-        marker.className = 'comment-anchor-marker';
-        marker.setAttribute('data-comment-anchor-id', commentId);
+      for (let i = segments.length - 1; i >= 0; i--) {
+        const segment = segments[i];
+        const overlapStart = Math.max(startOffset, segment.startOffset);
+        const overlapEnd = Math.min(endOffset, segment.endOffset);
+        if (overlapStart >= overlapEnd) continue;
 
-        if (localOffset === 0) {
-          segment.node.parentNode.insertBefore(marker, segment.node);
-          return true;
+        let targetNode = segment.node;
+        const startInNode = overlapStart - segment.startOffset;
+        const endInNode = overlapEnd - segment.startOffset;
+
+        if (endInNode < targetNode.textContent.length) {
+          targetNode.splitText(endInNode);
         }
 
-        if (localOffset === segment.text.length) {
-          segment.node.parentNode.insertBefore(marker, segment.node.nextSibling);
-          return true;
+        if (startInNode > 0) {
+          targetNode = targetNode.splitText(startInNode);
         }
 
-        const trailingNode = segment.node.splitText(localOffset);
-        trailingNode.parentNode.insertBefore(marker, trailingNode);
-        return true;
+        const wrapper = document.createElement('span');
+        wrapper.className = 'comment-highlight';
+        wrapper.setAttribute('data-comment-id', commentId);
+        targetNode.parentNode.replaceChild(wrapper, targetNode);
+        wrapper.appendChild(targetNode);
+        wrappedNodes.push(wrapper);
       }
 
-      if (offset === 0 && container.firstChild) {
-        const marker = document.createElement('span');
-        marker.className = 'comment-anchor-marker';
-        marker.setAttribute('data-comment-anchor-id', commentId);
-        container.insertBefore(marker, container.firstChild);
-        return true;
-      }
-
-      return false;
+      return wrappedNodes.length > 0;
     }
 
-    function injectCommentAnchors(container, commentAnchors) {
+    function injectCommentHighlights(container, commentAnchors) {
       if (!commentAnchors || commentAnchors.length === 0) return;
 
       const anchors = [...commentAnchors]
@@ -1150,39 +1241,95 @@
       for (const anchor of anchors) {
         const match = findNextUnusedMatch(previewText, anchor.searchText, usedRanges, preferredOffset);
         if (!match) continue;
-        matches.push({ commentId: anchor.commentId, start: match.start });
+        matches.push({ commentId: anchor.commentId, start: match.start, end: match.end });
         usedRanges.push(match);
         preferredOffset = match.end;
       }
 
       matches.sort((a, b) => b.start - a.start);
       for (const match of matches) {
-        insertPreviewMarkerAtOffset(container, match.start, match.commentId);
+        wrapPreviewTextRange(container, match.start, match.end, match.commentId);
       }
     }
 
-    function renderMarkdownPreview(text, commentAnchors = saveCommentSpans()) {
+    function renderMarkdownPreview(text, commentAnchors = buildCommentAnchors(saveCommentSpans())) {
       markdownPreview.innerHTML = markdownRenderer.render(text || '');
-      injectCommentAnchors(markdownPreview, commentAnchors);
+      injectCommentHighlights(markdownPreview, commentAnchors);
       scheduleDesktopCommentLayout();
     }
 
-    function computeCommentTargetY(comment, index) {
-      if (typeof comment.anchorYRaw === 'number' && typeof comment.anchorYPreview === 'number') {
-        return (comment.anchorYRaw + comment.anchorYPreview) / 2;
-      }
-      if (typeof comment.anchorYRaw === 'number') return comment.anchorYRaw;
-      if (typeof comment.anchorYPreview === 'number') return comment.anchorYPreview;
+    function buildCommentAnchors(savedSpans = saveCommentSpans()) {
+      const spanMap = new Map(savedSpans.map(span => [String(span.commentId), span]));
+      return comments.map(comment => {
+        const savedSpan = spanMap.get(String(comment.id));
+        return {
+          commentId: comment.id,
+          selectedText: comment.selectedText,
+          text: savedSpan ? savedSpan.text : comment.selectedText
+        };
+      });
+    }
+
+    function computeSidebarInputTop(targetY, sidebarHeight, inputHeight, margin = 12) {
+      const safeTargetY = typeof targetY === 'number' ? targetY : 0;
+      const maxTop = Math.max(0, sidebarHeight - inputHeight);
+      return Math.min(Math.max(0, safeTargetY - margin), maxTop);
+    }
+
+    function positionSidebarInput(targetY) {
+      if (isMobile()) return;
+      const sidebarHeight = Math.max(
+        commentsList.offsetHeight || 0,
+        contentEditor.offsetHeight || 0,
+        markdownPanel.classList.contains('active') ? markdownPreview.offsetHeight : 0,
+        120
+      );
+      const inputHeight = sidebarInput.offsetHeight || 160;
+      const sidebarRect = sidebar.getBoundingClientRect();
+      const paneRect = activePane === 'markdown'
+        ? markdownPreview.getBoundingClientRect()
+        : contentEditor.getBoundingClientRect();
+      const anchorViewportY = paneRect.top + (typeof targetY === 'number' ? targetY : 0);
+      const maxTop = Math.max(8, window.innerHeight - inputHeight - 8);
+
+      sidebarInput.style.left = sidebarRect.left + 'px';
+      sidebarInput.style.width = sidebarRect.width + 'px';
+      sidebarInput.style.top = Math.min(Math.max(8, anchorViewportY - 12), maxTop) + 'px';
+      sidebar.style.minHeight = Math.max(sidebarHeight, inputHeight) + 'px';
+    }
+
+    function setActivePane(nextPane) {
+      activePane = nextPane === 'markdown' ? 'markdown' : 'raw';
+      const showRaw = activePane === 'raw';
+
+      rawTab.classList.toggle('active', showRaw);
+      rawTab.setAttribute('aria-selected', showRaw ? 'true' : 'false');
+      markdownTab.classList.toggle('active', !showRaw);
+      markdownTab.setAttribute('aria-selected', showRaw ? 'false' : 'true');
+
+      rawPanel.classList.toggle('active', showRaw);
+      markdownPanel.classList.toggle('active', !showRaw);
+
+      scheduleDesktopCommentLayout();
+    }
+
+    function computeCommentTargetY(comment, index, pane = activePane) {
+      const preferRaw = pane !== 'markdown';
+      const primary = preferRaw ? comment.anchorYRaw : comment.anchorYPreview;
+      const secondary = preferRaw ? comment.anchorYPreview : comment.anchorYRaw;
+
+      if (typeof primary === 'number') return primary;
+      if (typeof secondary === 'number') return secondary;
       return index * COMMENT_FALLBACK_STEP;
     }
 
-    function layoutCommentCards(commentMetrics, boundsHeight, gap = COMMENT_CARD_GAP) {
+    function layoutCommentCards(commentMetrics, boundsHeight, pane = activePane, gap = COMMENT_CARD_GAP) {
       if (commentMetrics.length === 0) return [];
 
       const laidOut = commentMetrics
         .map((comment, index) => ({
           ...comment,
-          targetY: typeof comment.targetY === 'number' ? comment.targetY : computeCommentTargetY(comment, index),
+          targetY: typeof comment.targetY === 'number' ? comment.targetY : computeCommentTargetY(comment, index, pane),
           height: comment.height || 0
         }))
         .sort((a, b) => a.targetY - b.targetY || a.id - b.id);
@@ -1212,10 +1359,27 @@
       return rect.top - containerRect.top;
     }
 
+    function getCommentBlockAnchorY(nodes, containerRect) {
+      const rects = (nodes || [])
+        .flatMap(node => Array.from(node.getClientRects()))
+        .filter(rect => rect && !(rect.height === 0 && rect.top === 0 && rect.bottom === 0));
+
+      if (rects.length === 0) return null;
+
+      const top = Math.min(...rects.map(rect => rect.top));
+      const bottom = Math.max(...rects.map(rect => rect.bottom));
+      return ((top + bottom) / 2) - containerRect.top;
+    }
+
     function positionDesktopComments() {
       if (isMobile()) return;
+      const layerHeight = Math.max(contentEditor.offsetHeight, markdownPreview.offsetHeight, 120);
+
       if (comments.length === 0) {
         commentsList.style.height = '';
+        if (!sidebarInput.classList.contains('active')) {
+          sidebar.style.minHeight = '';
+        }
         return;
       }
 
@@ -1224,18 +1388,18 @@
 
       const rawPaneRect = contentEditor.getBoundingClientRect();
       const previewPaneRect = markdownPreview.getBoundingClientRect();
-      const layerHeight = Math.max(contentEditor.offsetHeight, markdownPreview.offsetHeight, 120);
       commentsList.style.height = layerHeight + 'px';
+      sidebar.style.minHeight = layerHeight + 'px';
 
       const commentMetrics = comments.map((comment, index) => {
         const card = commentsList.querySelector(`.comment-card[data-id="${comment.id}"]`);
-        const rawAnchor = contentEditor.querySelector(`[data-comment-id="${comment.id}"]`);
-        const previewAnchor = markdownPreview.querySelector(`[data-comment-anchor-id="${comment.id}"]`);
+        const rawAnchors = Array.from(contentEditor.querySelectorAll(`[data-comment-id="${comment.id}"]`));
+        const previewAnchors = Array.from(markdownPreview.querySelectorAll(`[data-comment-id="${comment.id}"]`));
 
-        comment.anchorYRaw = rawAnchor ? getAnchorY(rawAnchor.getBoundingClientRect(), rawPaneRect) : null;
-        comment.anchorYPreview = previewAnchor ? getAnchorY(previewAnchor.getBoundingClientRect(), previewPaneRect) : null;
+        comment.anchorYRaw = getCommentBlockAnchorY(rawAnchors, rawPaneRect);
+        comment.anchorYPreview = getCommentBlockAnchorY(previewAnchors, previewPaneRect);
         comment.height = card ? card.offsetHeight : 0;
-        comment.targetY = computeCommentTargetY(comment, index);
+        comment.targetY = computeCommentTargetY(comment, index, activePane);
 
         return {
           id: comment.id,
@@ -1246,14 +1410,27 @@
         };
       });
 
-      const laidOut = layoutCommentCards(commentMetrics, layerHeight);
+      const laidOut = layoutCommentCards(commentMetrics, layerHeight, activePane);
       for (const metric of laidOut) {
         const card = commentsList.querySelector(`.comment-card[data-id="${metric.id}"]`);
         if (card) {
           card.style.top = metric.top + 'px';
         }
       }
+
+      if (sidebarInput.classList.contains('active')) {
+        if (editingCommentId == null) {
+          positionSidebarInput(pendingSelection ? pendingSelection.targetY : 0);
+        } else {
+          const activeCommentIndex = comments.findIndex(comment => comment.id === editingCommentId);
+          const activeComment = activeCommentIndex === -1 ? null : comments[activeCommentIndex];
+          positionSidebarInput(activeComment ? computeCommentTargetY(activeComment, activeCommentIndex, activePane) : 0);
+        }
+      }
     }
+
+    rawTab.addEventListener('click', () => setActivePane('raw'));
+    markdownTab.addEventListener('click', () => setActivePane('markdown'));
 
     function scheduleDesktopCommentLayout() {
       if (isMobile()) return;
@@ -1313,7 +1490,7 @@
       originalText = text;
       originalLines = text.split('\n');
       contentEditor.textContent = text;
-      renderMarkdownPreview(text);
+      renderMarkdownPreview(text, buildCommentAnchors());
       
       inputMode.classList.add('hidden');
       editorMode.classList.add('active');
@@ -1332,9 +1509,10 @@
         originalLines = [];
         comments = [];
         commentIdCounter = 0;
+        editingCommentId = null;
         inputText.value = '';
         contentEditor.innerHTML = '';
-        renderMarkdownPreview('');
+        renderMarkdownPreview('', []);
         renderComments();
         
         inputMode.classList.remove('hidden');
@@ -1365,46 +1543,108 @@
     }
     
     // === DESKTOP: Handle text selection ===
+    function getSelectionContext(selection = window.getSelection()) {
+      if (!selection.rangeCount) return null;
+
+      const anchorNode = selection.anchorNode;
+      if (!anchorNode) return null;
+
+      if (contentEditor.contains(anchorNode)) {
+        return { source: 'raw', selection };
+      }
+
+      if (markdownPreview.contains(anchorNode)) {
+        return { source: 'markdown', selection };
+      }
+
+      return null;
+    }
+
+    function shouldPreserveDesktopTooltip({ hasContext, hasActiveTooltip, hasPendingSelection, selectedText }) {
+      if (hasContext) return false;
+      if (!hasActiveTooltip) return false;
+      if (!hasPendingSelection) return false;
+      return selectedText.length > 0;
+    }
+
+    function shouldPreserveDesktopSelectionState({ hasContext, hasPendingSelection, hasActiveCommentInput, selectedText }) {
+      if (hasContext) return false;
+      if (hasActiveCommentInput && hasPendingSelection) return true;
+      return selectedText.length > 0 && hasPendingSelection;
+    }
+
     function showTooltipForSelection() {
       if (isMobile()) return;
       const selection = window.getSelection();
+      const context = getSelectionContext(selection);
+      if (!context) {
+        const selectedText = selection ? selection.toString().trim() : '';
+        if (shouldPreserveDesktopSelectionState({
+          hasContext: false,
+          hasPendingSelection: !!pendingSelection,
+          hasActiveCommentInput: sidebarInput.classList.contains('active'),
+          selectedText
+        })) {
+          return;
+        }
+        if (shouldPreserveDesktopTooltip({
+          hasContext: false,
+          hasActiveTooltip: selectionTooltip.classList.contains('active'),
+          hasPendingSelection: !!pendingSelection,
+          selectedText
+        })) {
+          return;
+        }
+        selectionTooltip.classList.remove('active');
+        pendingSelection = null;
+        return;
+      }
+
+      const { source } = context;
       const selectedText = selection.toString().trim();
-      if (selectedText.length > 0 && contentEditor.contains(selection.anchorNode)) {
+      if (selectedText.length > 0) {
         const range = selection.getRangeAt(0);
-        pendingSelection = {
-          text: selectedText,
-          range: range.cloneRange(),
-          lineNumber: findLineNumber(selectedText)
-        };
         const rect = range.getBoundingClientRect();
+        const containerRect = source === 'raw'
+          ? contentEditor.getBoundingClientRect()
+          : markdownPreview.getBoundingClientRect();
+
+        pendingSelection = {
+          source,
+          text: selectedText,
+          range: source === 'raw' ? range.cloneRange() : null,
+          lineNumber: findLineNumber(selectedText),
+          targetY: getAnchorY(rect, containerRect)
+        };
         selectionTooltip.style.top = (rect.bottom + window.scrollY + 5) + 'px';
         selectionTooltip.style.left = rect.left + 'px';
         selectionTooltip.classList.add('active');
       } else {
+        if (sidebarInput.classList.contains('active') && pendingSelection) {
+          return;
+        }
         selectionTooltip.classList.remove('active');
+        pendingSelection = null;
       }
     }
 
-    contentEditor.addEventListener('mouseup', showTooltipForSelection);
     document.addEventListener('selectionchange', showTooltipForSelection);
-
-    // Hide tooltip when clicking elsewhere
-    document.addEventListener('mousedown', (e) => {
-      if (!selectionTooltip.contains(e.target) && !contentEditor.contains(e.target)) {
-        selectionTooltip.classList.remove('active');
-      }
-    });
 
     // Keyboard shortcut: Cmd+Option+M (Mac) / Ctrl+Alt+M (Windows) to add comment
     // Also Ctrl+M as a simple test shortcut
     function openCommentForSelection() {
       showTooltipForSelection();
       if (pendingSelection) {
-        saveEditorSelection();
-        sidebarPreview.textContent = '"' + pendingSelection.text.substring(0, 100) + (pendingSelection.text.length > 100 ? '...' : '') + '"';
-        sidebarInput.classList.add('active');
-        sidebarCommentInput.value = '';
-        sidebarCommentInput.focus();
+        if (pendingSelection.source === 'raw') {
+          saveEditorSelection();
+        } else {
+          savedSelectionRange = null;
+        }
+        openDesktopInput({
+          selectedText: pendingSelection.text,
+          commentText: '',
+          targetY: pendingSelection.targetY
+        });
         selectionTooltip.classList.remove('active');
       }
     }
@@ -1425,12 +1665,16 @@
     document.getElementById('addCommentTooltipBtn').addEventListener('click', () => {
       if (!pendingSelection) return;
 
-      saveEditorSelection();
-      // Show preview in sidebar
-      sidebarPreview.textContent = '"' + pendingSelection.text.substring(0, 100) + (pendingSelection.text.length > 100 ? '...' : '') + '"';
-      sidebarInput.classList.add('active');
-      sidebarCommentInput.value = '';
-      sidebarCommentInput.focus();
+      if (pendingSelection.source === 'raw') {
+        saveEditorSelection();
+      } else {
+        savedSelectionRange = null;
+      }
+      openDesktopInput({
+        selectedText: pendingSelection.text,
+        commentText: '',
+        targetY: pendingSelection.targetY
+      });
 
       // Hide tooltip
       selectionTooltip.classList.remove('active');
@@ -1449,22 +1693,32 @@
       const commentText = sidebarCommentInput.value.trim();
       if (!commentText || !pendingSelection) return;
 
-      const commentId = ++commentIdCounter;
+      if (editingCommentId != null) {
+        const comment = comments.find(item => item.id === editingCommentId);
+        if (!comment) return;
+        comment.comment = commentText;
+      } else {
+        const commentId = ++commentIdCounter;
 
-      try {
-        const span = document.createElement('span');
-        span.setAttribute('data-comment-id', commentId);
-        pendingSelection.range.surroundContents(span);
-      } catch (e) {}
+        if (pendingSelection.source === 'raw' && pendingSelection.range) {
+          try {
+            const span = document.createElement('span');
+            span.setAttribute('data-comment-id', commentId);
+            pendingSelection.range.surroundContents(span);
+          } catch (e) {}
+        }
 
-      comments.push({
-        id: commentId,
-        selectedText: pendingSelection.text,
-        lineNumber: pendingSelection.lineNumber,
-        comment: commentText
-      });
+        comments.push({
+          id: commentId,
+          selectedText: pendingSelection.text,
+          lineNumber: pendingSelection.lineNumber,
+          comment: commentText,
+          targetY: pendingSelection.targetY,
+          source: pendingSelection.source
+        });
+      }
 
-      renderMarkdownPreview(getPlainText());
+      renderMarkdownPreview(getPlainText(), buildCommentAnchors());
       renderComments();
       closeDesktopInput();
     }
@@ -1472,6 +1726,7 @@
     document.getElementById('cancelSidebarComment').addEventListener('click', closeDesktopInput);
 
     var savedSelectionRange = null;
+    let desktopInputScrollOrigin = null;
 
     function saveEditorSelection() {
       const sel = window.getSelection();
@@ -1480,41 +1735,148 @@
       }
     }
 
-    function closeDesktopInput() {
-      sidebarInput.classList.remove('active');
-      selectionTooltip.classList.remove('active');
-      pendingSelection = null;
-      contentEditor.focus();
-      if (savedSelectionRange) {
-        const sel = window.getSelection();
-        sel.removeAllRanges();
-        // Collapse to end of the saved range so cursor lands after the selection
-        const collapsed = savedSelectionRange.cloneRange();
-        collapsed.collapse(false);
-        sel.addRange(collapsed);
-        savedSelectionRange = null;
+    function openDesktopInput({ selectedText, commentText, targetY, isEditing = false }) {
+      sidebarPreview.textContent = '"' + selectedText.substring(0, 100) + (selectedText.length > 100 ? '...' : '') + '"';
+      sidebarCommentInput.value = commentText;
+      desktopInputScrollOrigin = { x: window.scrollX, y: window.scrollY };
+      sidebarInput.classList.add('active');
+      sidebarInput.classList.toggle('editing', isEditing);
+      positionSidebarInput(targetY);
+      focusElementWithoutPageJump(sidebarCommentInput);
+      const end = sidebarCommentInput.value.length;
+      if (typeof sidebarCommentInput.setSelectionRange === 'function') {
+        sidebarCommentInput.setSelectionRange(end, end);
       }
     }
-    
-    document.addEventListener('click', (e) => {
+
+    function focusDesktopSidebarInputWithoutPageJump(event) {
       if (isMobile()) return;
-      if (e.target === inputText) return;
-      // Hide tooltip if clicking outside tooltip and content editor
-      if (!selectionTooltip.contains(e.target) && !contentEditor.contains(e.target) && !sidebarInput.contains(e.target)) {
-        selectionTooltip.classList.remove('active');
+      if (!sidebarInput.classList.contains('active')) return;
+      if (document.activeElement === sidebarCommentInput) return;
+
+      event.preventDefault();
+      preservePageScroll(() => {
+        try {
+          sidebarCommentInput.focus({ preventScroll: true });
+        } catch (error) {
+          sidebarCommentInput.focus();
+        }
+        const end = sidebarCommentInput.value.length;
+        if (typeof sidebarCommentInput.setSelectionRange === 'function') {
+          sidebarCommentInput.setSelectionRange(end, end);
+        }
+      });
+    }
+
+    sidebarCommentInput.addEventListener('mousedown', focusDesktopSidebarInputWithoutPageJump);
+    sidebarCommentInput.addEventListener('pointerdown', focusDesktopSidebarInputWithoutPageJump);
+
+    function restoreDesktopInputScrollOrigin() {
+      if (!desktopInputScrollOrigin) return;
+      const { x, y } = desktopInputScrollOrigin;
+      if (window.scrollX !== x || window.scrollY !== y) {
+        window.scrollTo(x, y);
       }
+      requestAnimationFrame(() => {
+        if (window.scrollX !== x || window.scrollY !== y) {
+          window.scrollTo(x, y);
+        }
+      });
+      setTimeout(() => {
+        if (window.scrollX !== x || window.scrollY !== y) {
+          window.scrollTo(x, y);
+        }
+      }, 0);
+    }
+
+    sidebarInput.addEventListener('focusin', (event) => {
+      if (isMobile()) return;
+      if (!sidebarInput.classList.contains('active')) return;
+      if (!sidebarInput.contains(event.target)) return;
+      restoreDesktopInputScrollOrigin();
     });
+
+    function preservePageScroll(callback) {
+      const initialX = window.scrollX;
+      const initialY = window.scrollY;
+      const docEl = document.documentElement;
+      const body = document.body;
+
+      function restoreScroll() {
+        if (window.scrollX !== initialX || window.scrollY !== initialY) {
+          window.scrollTo(initialX, initialY);
+        }
+        if (docEl) {
+          docEl.scrollLeft = initialX;
+          docEl.scrollTop = initialY;
+        }
+        if (body) {
+          body.scrollLeft = initialX;
+          body.scrollTop = initialY;
+        }
+      }
+
+      callback();
+
+      restoreScroll();
+      requestAnimationFrame(restoreScroll);
+      setTimeout(restoreScroll, 0);
+      setTimeout(restoreScroll, 50);
+    }
+
+    function focusElementWithoutPageJump(element) {
+      if (!element || typeof element.focus !== 'function') return;
+
+      preservePageScroll(() => {
+        try {
+          element.focus({ preventScroll: true });
+        } catch (error) {
+          element.focus();
+        }
+      });
+    }
+
+    function closeDesktopInput() {
+      sidebarInput.classList.remove('active');
+      sidebarInput.classList.remove('editing');
+      sidebarInput.style.top = '';
+      selectionTooltip.classList.remove('active');
+      desktopInputScrollOrigin = null;
+      pendingSelection = null;
+      editingCommentId = null;
+      preservePageScroll(() => {
+        focusElementWithoutPageJump(contentEditor);
+        if (savedSelectionRange) {
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          // Collapse to end of the saved range so cursor lands after the selection
+          const collapsed = savedSelectionRange.cloneRange();
+          collapsed.collapse(false);
+          sel.addRange(collapsed);
+          savedSelectionRange = null;
+        }
+      });
+    }
     
     // === MOBILE: Handle text selection ===
     function handleMobileSelection() {
       const selection = window.getSelection();
       const selectedText = selection.toString().trim();
       
-      if (selectedText.length > 0 && contentEditor.contains(selection.anchorNode)) {
+      const inRaw = contentEditor.contains(selection.anchorNode);
+      const inPreview = markdownPreview.contains(selection.anchorNode);
+
+      if (selectedText.length > 0 && (inRaw || inPreview)) {
+        const range = selection.getRangeAt(0);
+        const containerRect = inRaw
+          ? contentEditor.getBoundingClientRect()
+          : markdownPreview.getBoundingClientRect();
         currentSelection = {
+          source: inRaw ? 'raw' : 'markdown',
           text: selectedText,
-          range: selection.getRangeAt(0).cloneRange(),
-          lineNumber: findLineNumber(selectedText)
+          range: inRaw ? range.cloneRange() : null,
+          lineNumber: findLineNumber(selectedText),
+          targetY: getAnchorY(range.getBoundingClientRect(), containerRect)
         };
         addCommentBtn.classList.add('active');
       } else {
@@ -1536,7 +1898,7 @@
         selectedPreview.textContent = '"' + currentSelection.text.substring(0, 100) + (currentSelection.text.length > 100 ? '...' : '') + '"';
         selectedPreview.classList.add('active');
         openSheet();
-        mobileCommentInput.focus();
+        focusElementWithoutPageJump(mobileCommentInput);
       }
     });
     
@@ -1551,6 +1913,7 @@
       overlay.classList.remove('active');
       selectedPreview.classList.remove('active');
       mobileCommentInput.value = '';
+      editingCommentId = null;
       updateSendBtn();
     }
     
@@ -1582,29 +1945,39 @@
     function sendMobileComment() {
       const text = mobileCommentInput.value.trim();
       if (!text) return;
-      
-      const commentId = ++commentIdCounter;
-      
-      if (currentSelection) {
-        try {
-          const span = document.createElement('span');
-          span.setAttribute('data-comment-id', commentId);
-          currentSelection.range.surroundContents(span);
-        } catch (e) {}
-        
-        comments.push({
-          id: commentId,
-          selectedText: currentSelection.text,
-          lineNumber: currentSelection.lineNumber,
-          comment: text
-        });
+
+      if (editingCommentId != null) {
+        const comment = comments.find(item => item.id === editingCommentId);
+        if (!comment) return;
+        comment.comment = text;
       } else {
-        comments.push({
-          id: commentId,
-          selectedText: null,
-          lineNumber: null,
-          comment: text
-        });
+        const commentId = ++commentIdCounter;
+        
+        if (currentSelection) {
+          if (currentSelection.source === 'raw' && currentSelection.range) {
+            try {
+              const span = document.createElement('span');
+              span.setAttribute('data-comment-id', commentId);
+              currentSelection.range.surroundContents(span);
+            } catch (e) {}
+          }
+          
+          comments.push({
+            id: commentId,
+            selectedText: currentSelection.text,
+            lineNumber: currentSelection.lineNumber,
+            comment: text,
+            targetY: currentSelection.targetY,
+            source: currentSelection.source
+          });
+        } else {
+          comments.push({
+            id: commentId,
+            selectedText: null,
+            lineNumber: null,
+            comment: text
+          });
+        }
       }
       
       currentSelection = null;
@@ -1614,7 +1987,7 @@
       addCommentBtn.classList.remove('active');
       addCommentBtn.style.bottom = '20px';
       updateSendBtn();
-      renderMarkdownPreview(getPlainText());
+      renderMarkdownPreview(getPlainText(), buildCommentAnchors());
       renderComments();
     }
     
@@ -1630,6 +2003,7 @@
             ${c.selectedText ? `<div class="quoted">"${escapeHtml(c.selectedText.substring(0, 100))}${c.selectedText.length > 100 ? '...' : ''}"</div>` : ''}
             <div class="comment-text">${escapeHtml(c.comment)}</div>
             <div class="comment-actions">
+              <button onclick="editComment(${c.id})">Edit</button>
               <button onclick="deleteComment(${c.id})">Delete</button>
             </div>
           </div>
@@ -1646,6 +2020,7 @@
           <div class="comment-bubble" data-id="${c.id}">
             ${c.selectedText ? `<div class="quoted">"${escapeHtml(c.selectedText.substring(0, 150))}${c.selectedText.length > 150 ? '...' : ''}"</div>` : ''}
             <div class="text">${escapeHtml(c.comment)}</div>
+            <button class="delete-btn" onclick="editComment(${c.id})">Edit</button>
             <button class="delete-btn" onclick="deleteComment(${c.id})">Delete</button>
           </div>
         `).join('');
@@ -1667,8 +2042,40 @@
         span.parentNode.replaceChild(text, span);
       }
 
-      renderMarkdownPreview(getPlainText());
+      renderMarkdownPreview(getPlainText(), buildCommentAnchors());
       renderComments();
+    };
+
+    window.editComment = function(id) {
+      const comment = comments.find(item => item.id === id);
+      if (!comment) return;
+
+      if (isMobile()) {
+        currentSelection = null;
+        editingCommentId = id;
+        selectedPreview.textContent = '"' + (comment.selectedText || '').substring(0, 100) + ((comment.selectedText || '').length > 100 ? '...' : '') + '"';
+        selectedPreview.classList.toggle('active', !!comment.selectedText);
+        mobileCommentInput.value = comment.comment;
+        updateSendBtn();
+        openSheet();
+        focusElementWithoutPageJump(mobileCommentInput);
+        return;
+      }
+
+      editingCommentId = id;
+      pendingSelection = {
+        text: comment.selectedText || '',
+        lineNumber: comment.lineNumber,
+        targetY: computeCommentTargetY(comment, comments.findIndex(item => item.id === id), activePane),
+        source: comment.source || 'raw',
+        range: null
+      };
+      openDesktopInput({
+        selectedText: comment.selectedText || 'General comment',
+        commentText: comment.comment,
+        targetY: pendingSelection.targetY,
+        isEditing: true
+      });
     };
 
     // === Settings ===
@@ -1708,7 +2115,7 @@
         contentEditor.textContent = currentText;
         restoreCommentSpans(commentData);
       }
-      renderMarkdownPreview(currentText, saveCommentSpans());
+      renderMarkdownPreview(currentText, buildCommentAnchors(saveCommentSpans()));
     });
 
     // Appearance settings
@@ -1992,7 +2399,7 @@
           renderDiff(currentText);
         }
         // If hasEdits && !showChangesEnabled, leave as-is (user's plain edits)
-        renderMarkdownPreview(currentText, saveCommentSpans());
+        renderMarkdownPreview(currentText, buildCommentAnchors(saveCommentSpans()));
       }, 300);
     });
 
@@ -2021,19 +2428,22 @@
       }).join('');
     }
     
-    // Tap highlighted text
-    contentEditor.addEventListener('click', (e) => {
-      if (e.target.hasAttribute('data-comment-id')) {
-        const id = parseInt(e.target.getAttribute('data-comment-id'));
-        if (isMobile()) {
-          openSheet();
-          setTimeout(() => {
-            const bubble = mobileCommentsList.querySelector(`[data-id="${id}"]`);
-            if (bubble) bubble.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 300);
-        }
+    function handleCommentHighlightClick(e) {
+      const target = e.target.closest('[data-comment-id]');
+      if (!target) return;
+
+      const id = parseInt(target.getAttribute('data-comment-id'));
+      if (isMobile()) {
+        openSheet();
+        setTimeout(() => {
+          const bubble = mobileCommentsList.querySelector(`[data-id="${id}"]`);
+          if (bubble) bubble.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 300);
       }
-    });
+    }
+
+    contentEditor.addEventListener('click', handleCommentHighlightClick);
+    markdownPreview.addEventListener('click', handleCommentHighlightClick);
     
     // Export
     exportBtn.addEventListener('click', () => {
@@ -2272,6 +2682,8 @@
         .catch(() => {});
       }
     }
+
+    loadVersion();
   </script>
 </body>
 </html>
