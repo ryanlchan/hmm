@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>hmm</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤔</text></svg>">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.8.1/github-markdown.min.css">
   <style>
     * { box-sizing: border-box; }
     body, h1, h2, h3, p, div { margin: 0; padding: 0; }
@@ -234,16 +235,23 @@
 
     body.light-mode .comment-card .quoted { background: #f0f0f0; color: #666; }
     body.light-mode .comment-card .comment-text { color: #222; }
-    body.light-mode .markdown-preview h1,
-    body.light-mode .markdown-preview h2,
-    body.light-mode .markdown-preview h3,
-    body.light-mode .markdown-preview h4,
-    body.light-mode .markdown-preview h5,
-    body.light-mode .markdown-preview h6 { color: #222; }
-    body.light-mode .markdown-preview code { background: rgba(0,0,0,0.06); }
-    body.light-mode .markdown-preview pre { background: #f3f3f3; }
-    body.light-mode .markdown-preview blockquote { color: #555; }
-    body.light-mode .markdown-preview a { color: #a15c00; }
+    body.light-mode .markdown-preview.markdown-body { color: #222; }
+    body.light-mode .markdown-preview.markdown-body h1,
+    body.light-mode .markdown-preview.markdown-body h2,
+    body.light-mode .markdown-preview.markdown-body h3,
+    body.light-mode .markdown-preview.markdown-body h4,
+    body.light-mode .markdown-preview.markdown-body h5,
+    body.light-mode .markdown-preview.markdown-body h6 { color: #222; }
+    body.light-mode .markdown-preview.markdown-body code { background: rgba(0,0,0,0.06); }
+    body.light-mode .markdown-preview.markdown-body pre { background: #f3f3f3; }
+    body.light-mode .markdown-preview.markdown-body pre code { color: inherit; }
+    body.light-mode .markdown-preview.markdown-body blockquote { color: #555; border-left-color: #d0d7de; }
+    body.light-mode .markdown-preview.markdown-body a { color: #a15c00; }
+    body.light-mode .markdown-preview.markdown-body hr { background: #d8dee4; }
+    body.light-mode .markdown-preview.markdown-body table th,
+    body.light-mode .markdown-preview.markdown-body table td { border-color: #d0d7de; }
+    body.light-mode .markdown-preview.markdown-body table tr { background: #fff; border-top-color: #d0d7de; }
+    body.light-mode .markdown-preview.markdown-body table tr:nth-child(2n) { background: #f6f8fa; }
 
     body.light-mode .show-changes-btn { background: #e0e0e0; border-color: #ccc; color: #444; }
     body.light-mode .show-changes-btn:hover { background: #d0d0d0; color: #222; }
@@ -351,7 +359,7 @@
       user-select: text;
     }
 
-    .markdown-preview {
+    .markdown-preview.markdown-body {
       background: #1a1a1a;
       border-radius: 8px;
       padding: 20px;
@@ -359,63 +367,67 @@
       line-height: 1.7;
       font-size: 15px;
       overflow-wrap: anywhere;
+      color: #e6edf3;
     }
 
-    .markdown-preview > :first-child { margin-top: 0; }
-    .markdown-preview > :last-child { margin-bottom: 0; }
+    .markdown-preview.markdown-body > :first-child { margin-top: 0; }
+    .markdown-preview.markdown-body > :last-child { margin-bottom: 0; }
 
-    .markdown-preview h1,
-    .markdown-preview h2,
-    .markdown-preview h3,
-    .markdown-preview h4,
-    .markdown-preview h5,
-    .markdown-preview h6 {
-      line-height: 1.25;
-      margin: 0 0 12px;
-      color: #f4f4f4;
-    }
-
-    .markdown-preview p,
-    .markdown-preview ul,
-    .markdown-preview ol,
-    .markdown-preview blockquote,
-    .markdown-preview pre {
-      margin: 0 0 16px;
-    }
-
-    .markdown-preview ul,
-    .markdown-preview ol {
-      padding-left: 24px;
-    }
-
-    .markdown-preview code {
+    .markdown-preview.markdown-body code {
       font-family: 'Monaco', 'Menlo', monospace;
       font-size: 0.9em;
       background: rgba(255,255,255,0.08);
-      padding: 2px 5px;
       border-radius: 4px;
     }
 
-    .markdown-preview pre {
+    .markdown-preview.markdown-body pre {
       background: #111;
-      padding: 14px 16px;
       border-radius: 8px;
       overflow: auto;
     }
 
-    .markdown-preview pre code {
+    .markdown-preview.markdown-body pre code {
       background: transparent;
-      padding: 0;
+      color: #e6edf3;
     }
 
-    .markdown-preview blockquote {
-      border-left: 3px solid #fc0;
-      padding-left: 12px;
+    .markdown-preview.markdown-body blockquote {
+      border-left-color: #fc0;
       color: #bbb;
     }
 
-    .markdown-preview a {
+    .markdown-preview.markdown-body a {
       color: #fc0;
+    }
+
+    .markdown-preview.markdown-body hr {
+      background: #30363d;
+    }
+
+    .markdown-preview.markdown-body table {
+      display: block;
+      width: 100%;
+      overflow-x: auto;
+      border-spacing: 0;
+    }
+
+    .markdown-preview.markdown-body table th,
+    .markdown-preview.markdown-body table td {
+      border-color: #3d444d;
+    }
+
+    .markdown-preview.markdown-body table tr {
+      background: #1a1a1a;
+      border-top-color: #3d444d;
+    }
+
+    .markdown-preview.markdown-body table tr:nth-child(2n) {
+      background: #151515;
+    }
+
+    .markdown-preview.markdown-body img {
+      max-width: 100%;
+      border-radius: 8px;
     }
     
     .content-editor:focus { outline: none; }
@@ -909,7 +921,7 @@
           </div>
           <div class="pane">
             <div class="pane-label">Markdown Preview</div>
-            <div class="markdown-preview" id="markdownPreview"></div>
+            <div class="markdown-preview markdown-body" id="markdownPreview"></div>
           </div>
         </div>
         <div class="sidebar desktop-only">
